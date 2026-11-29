@@ -19,6 +19,9 @@ locals {
     # The fleet's own holds list: release PRs (App token), ntfy alert, and
     # Attic for the release checks of our own packages.
     "nix-detour-fleet" = ["APP_ID", "APP_PRIVATE_KEY", "NTFY_ALERT_TOPIC", "ATTIC_PULL_TOKEN", "NETBIRD_SETUP_KEY_EPHEMERAL"]
+    # gpu.yaml builds the Orin's CUDA mesh-llm on a GitHub ARM runner and pushes
+    # it, so the Orin only serves the model. Private, schedule/dispatch only.
+    "mesh-llm-gpu" = ["ATTIC_PUSH_TOKEN", "NETBIRD_SETUP_KEY_EPHEMERAL"]
     # The App creds are for maintain.yaml's nightly flake.lock PR.
     "kleinbem" = ["APP_ID", "APP_PRIVATE_KEY"]
     # sync-org.yaml copies the central config to kleinbem-dev/coderabbit
