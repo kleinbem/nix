@@ -5,17 +5,7 @@
       "kind": "alive",
       "timeout": 300
     },
-    "core-pi-backup-bulk-gdrive": {
-      "grace": 21600,
-      "kind": "backup",
-      "timeout": 86400
-    },
-    "core-pi-backup-bulk-r2": {
-      "grace": 21600,
-      "kind": "backup",
-      "timeout": 86400
-    },
-    "core-pi-backup-secure": {
+    "core-pi-backup": {
       "grace": 21600,
       "kind": "backup",
       "timeout": 86400
@@ -27,17 +17,7 @@
       "kind": "alive",
       "timeout": 300
     },
-    "hass-pi-backup-bulk-gdrive": {
-      "grace": 21600,
-      "kind": "backup",
-      "timeout": 86400
-    },
-    "hass-pi-backup-bulk-r2": {
-      "grace": 21600,
-      "kind": "backup",
-      "timeout": 86400
-    },
-    "hass-pi-backup-secure": {
+    "hass-pi-backup": {
       "grace": 21600,
       "kind": "backup",
       "timeout": 86400
@@ -49,17 +29,7 @@
       "kind": "alive",
       "timeout": 300
     },
-    "mac-mini-backup-bulk-gdrive": {
-      "grace": 21600,
-      "kind": "backup",
-      "timeout": 86400
-    },
-    "mac-mini-backup-bulk-r2": {
-      "grace": 21600,
-      "kind": "backup",
-      "timeout": 86400
-    },
-    "mac-mini-backup-secure": {
+    "mac-mini-backup": {
       "grace": 21600,
       "kind": "backup",
       "timeout": 86400
@@ -71,17 +41,7 @@
       "kind": "alive",
       "timeout": 300
     },
-    "nasbook-backup-bulk-gdrive": {
-      "grace": 21600,
-      "kind": "backup",
-      "timeout": 86400
-    },
-    "nasbook-backup-bulk-r2": {
-      "grace": 21600,
-      "kind": "backup",
-      "timeout": 86400
-    },
-    "nasbook-backup-secure": {
+    "nasbook-backup": {
       "grace": 21600,
       "kind": "backup",
       "timeout": 86400
@@ -94,17 +54,7 @@
       "kind": "alive",
       "timeout": 300
     },
-    "orin-nano-backup-bulk-gdrive": {
-      "grace": 21600,
-      "kind": "backup",
-      "timeout": 86400
-    },
-    "orin-nano-backup-bulk-r2": {
-      "grace": 21600,
-      "kind": "backup",
-      "timeout": 86400
-    },
-    "orin-nano-backup-secure": {
+    "orin-nano-backup": {
       "grace": 21600,
       "kind": "backup",
       "timeout": 86400
