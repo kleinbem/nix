@@ -351,6 +351,14 @@ locals {
       desc   = "CodeRabbit OSS budget tracker, scheduler, and findings dashboard (/health skips forward-auth)"
       icon   = "https://cdn.jsdelivr.net/gh/selfhst/icons/svg/git.svg"
     }
+    # Garage's built-in web admin on nixos-nvme; its own login still asks for
+    # a Garage admin token.
+    garage-webadmin = {
+      name   = "Garage Web Admin"
+      domain = "garage.kleinbem.dev"
+      desc   = "Garage S3 buckets, keys and layout"
+      icon   = "https://cdn.jsdelivr.net/gh/selfhst/icons/svg/garage.svg"
+    }
   }
 }
 
@@ -427,16 +435,6 @@ locals {
       desc          = "Fleet monitoring dashboard"
       launch_url    = "https://grafana.kleinbem.dev"
       icon          = "https://cdn.jsdelivr.net/gh/selfhst/icons/svg/grafana.svg"
-    }
-    # Garage UI on nixos-nvme (nix-presets containers/garage-ui.nix). Members
-    # of `staff` (the groups claim) are admins there; the binding below keeps
-    # everyone else out anyway.
-    garage-ui = {
-      name          = "Garage UI"
-      redirect_uris = ["https://garage.kleinbem.dev/auth/oidc/callback"]
-      desc          = "Garage S3 buckets, keys and layout"
-      launch_url    = "https://garage.kleinbem.dev"
-      icon          = "https://cdn.jsdelivr.net/gh/selfhst/icons/svg/garage.svg"
     }
     open-webui = {
       name          = "Open WebUI"
