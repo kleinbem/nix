@@ -108,7 +108,11 @@ resource "terraform_data" "public_cache_bucket" {
         echo "$BUCKET: failed to list custom domains (HTTP $code): $body" >&2
         exit 1
       fi
-      domains=$(printf '%s' "$body" | jq -er '.result.domains[].domain')
+      printf '%s' "$body" | jq -e '.success == true and (.result.domains | type == "array")' >/dev/null || {
+        echo "$BUCKET: unexpected response listing custom domains: $body" >&2
+        exit 1
+      }
+      domains=$(printf '%s' "$body" | jq -r '.result.domains[].domain')
       for d in $domains; do
         curl -fsS -X DELETE "$${auth[@]}" "$api/domains/custom/$d" | jq -e '.success' >/dev/null
         echo "$BUCKET: $d detached"
