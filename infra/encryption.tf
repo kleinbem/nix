@@ -14,7 +14,9 @@ terraform {
     state {
       method = method.aes_gcm.state_enc
 
-      # Plaintext state is rejected, read or write.
+      # Plaintext state is rejected, read or write. For a one-time
+      # `--migrate-state` from plaintext local state, add a temporary
+      # `fallback {}` block here, migrate, then remove it.
       enforced = true
     }
   }

@@ -28,13 +28,14 @@ resource "aws_sesv2_email_identity" "primary_domain" {
 # The target assumes dkim.amazonses.com. SES returns the real one as the
 # identity's SigningHostedZone, which the provider doesn't expose: check it once
 # the identity exists and fix the content if it differs.
-resource "cloudflare_record" "ses_dkim" {
+resource "cloudflare_dns_record" "ses_dkim" {
   count   = 3
   zone_id = data.cloudflare_zone.main.id
   name    = "${aws_sesv2_email_identity.primary_domain.dkim_signing_attributes[0].tokens[count.index]}._domainkey"
   type    = "CNAME"
   content = "${aws_sesv2_email_identity.primary_domain.dkim_signing_attributes[0].tokens[count.index]}.dkim.amazonses.com"
   proxied = false
+  ttl     = 1
 }
 
 # --- IAM user with SES sending permissions ---

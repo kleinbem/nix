@@ -20,7 +20,7 @@ just check
 ```
 
 ## 3. Cleanup
-Delete old generations and garbage-collect the store (asks for confirmation):
+Delete old generations, garbage-collect the Nix store, and run `git gc` across repositories (note: `git gc` may prune old unreachable Git objects; asks for confirmation):
 ```bash
 just maintenance::clean-all
 ```

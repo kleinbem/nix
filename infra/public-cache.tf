@@ -97,10 +97,18 @@ resource "terraform_data" "public_cache_bucket" {
     command = <<-EOT
       api="https://api.cloudflare.com/client/v4/accounts/$TF_VAR_cloudflare_account_id/r2/buckets/$BUCKET"
       auth=(-H "Authorization: Bearer $TF_VAR_cloudflare_api_token" -H "Content-Type: application/json")
-      domains=$(curl -fsS "$${auth[@]}" "$api/domains/custom" | jq -r '.result.domains[].domain') || {
-        echo "$BUCKET: gone or unreadable, nothing to detach"
+      resp=$(curl -sS -w '\n%%{http_code}' "$${auth[@]}" "$api/domains/custom")
+      code=$${resp##*$'\n'}
+      body=$${resp%$'\n'*}
+      if [ "$code" = "404" ]; then
+        echo "$BUCKET: already gone, nothing to detach"
         exit 0
-      }
+      fi
+      if [ "$code" -lt 200 ] || [ "$code" -ge 300 ]; then
+        echo "$BUCKET: failed to list custom domains (HTTP $code): $body" >&2
+        exit 1
+      fi
+      domains=$(printf '%s' "$body" | jq -er '.result.domains[].domain')
       for d in $domains; do
         curl -fsS -X DELETE "$${auth[@]}" "$api/domains/custom/$d" | jq -e '.success' >/dev/null
         echo "$BUCKET: $d detached"
