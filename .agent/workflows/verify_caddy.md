@@ -16,8 +16,8 @@ Commands run from `nix/` on the workstation.
 
 3. Check the dashboard route and its certificate (IP and domain from `network.nodes.caddy`
    and `network.nodes.dashboard` in `inventory.nix`; core-pi keeps Caddy's root CA in
-   `~/.pki/caddy-root.crt`). Non-zero exit means it failed:
-   `ssh core-pi 'curl -sf -o /dev/null --cacert ~/.pki/caddy-root.crt --resolve home.kleinbem.dev:443:10.85.48.107 https://home.kleinbem.dev'`
+   `~/.pki/caddy-root.crt`). Follow redirects and check the final URL (or `200` on the auth/dashboard destination); non-zero exit means it failed:
+   `ssh core-pi 'final=$(curl -sfL -o /dev/null -w "%{url_effective}" --cacert ~/.pki/caddy-root.crt --resolve home.kleinbem.dev:443:10.85.48.107 https://home.kleinbem.dev) && echo "Final URL: $final"'`
 
 4. On failure, read Caddy's own journal (forwarded to the host), and the container unit's for
    errors before Caddy started:
