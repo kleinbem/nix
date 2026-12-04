@@ -94,12 +94,13 @@ moved {
 # For per-persona keys, add `dkim_pubkey_b64` to each persona in personas.nix
 # and uncomment the block below. The domain-level key is enough for now.
 #
-# resource "cloudflare_record" "persona_dkim" {
+# resource "cloudflare_dns_record" "persona_dkim" {
 #   for_each = { for k, v in local.personas : k => v if can(v.dkim_pubkey_b64) }
 #   zone_id  = data.cloudflare_zone.main.id
 #   name     = "${each.key}._domainkey"
 #   type     = "TXT"
 #   content  = "v=DKIM1; k=rsa; p=${each.value.dkim_pubkey_b64}"
+#   ttl      = 1
 # }
 
 # --- Domain-level DKIM (Stalwart auto-generated, you paste the pubkey) ---
