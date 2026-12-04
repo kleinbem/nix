@@ -17,66 +17,71 @@ default:
     @just hub
 
 [group("Main")]
-apply *args="":
-    @cd {{ROOT}}/nix-config && just dev::apply {{args}}
+[positional-arguments]
+apply *args:
+    @cd {{quote(ROOT)}}/nix-config && just dev::apply "$@"
 
 [group("Main")]
 check:
-    @cd {{ROOT}}/nix-config && just dev::check
+    @cd {{quote(ROOT)}}/nix-config && just dev::check
 
 [group("Main")]
 attic-coverage host="$(hostname)":
-    @cd {{ROOT}}/nix-config && just dev::attic-coverage "{{host}}"
+    @cd {{quote(ROOT)}}/nix-config && just dev::attic-coverage {{quote(host)}}
 
 [group("Main")]
 check-shells:
     @just maintenance::check-shells
 
 [group("Main")]
-switch *args="":
-    @cd {{ROOT}}/nix-config && just nixos::switch {{args}}
+[positional-arguments]
+switch *args:
+    @cd {{quote(ROOT)}}/nix-config && just nixos::switch "$@"
 
 [group("Main")]
 status-all filter="":
-    @just jj::status-all {{filter}}
+    @just jj::status-all {{quote(filter)}}
 
 [group("Main")]
 save-all message="" filter="":
-    @just jj::save-all "{{message}}" {{filter}}
+    @just jj::save-all {{quote(message)}} {{quote(filter)}}
 
 [group("Main")]
-diff-all filter="" *args="":
-    @just jj::diff-all {{filter}} {{args}}
+[positional-arguments]
+diff-all filter="" *args:
+    @just jj::diff-all "$1" "${@:2}"
 
 [group("Main")]
 pull-all filter="":
-    @just jj::pull-all {{filter}}
+    @just jj::pull-all {{quote(filter)}}
 
 [group("Main")]
 push-all filter="":
-    @just jj::push-all {{filter}}
+    @just jj::push-all {{quote(filter)}}
 
 [group("Main")]
 sign-unsigned filter="":
-    @just jj::sign-unsigned {{filter}}
+    @just jj::sign-unsigned {{quote(filter)}}
 
 [group("Main")]
 ship-all message="" filter="":
-    @just jj::ship-all "{{message}}" {{filter}}
+    @just jj::ship-all {{quote(message)}} {{quote(filter)}}
 
 alias ship := ship-all
 
 # Wrap any jj subcommand to commit as a specific persona (nix-only — reads
 # nix-config/personas.nix). e.g. `just as daniel save-all "fix: ui polish"`
 [group("Main")]
+[positional-arguments]
 as persona *args:
-    @KLEINBEM_PERSONA={{quote(persona)}} just jj::{{args}}
+    @KLEINBEM_PERSONA={{quote(persona)}} just "jj::$2" "${@:3}"
 
 # e.g. `just in nix-config nixos::switch`, `just in nix-presets check`
 # Pass-through to any sub-flake's justfile from the meta root.
 [group("Main")]
+[positional-arguments]
 in repo *args:
-    @cd {{ROOT}}/{{repo}} && just {{args}}
+    @cd {{quote(ROOT)}}/"$1" && just "${@:2}"
 
 [group("Main")]
 audit-locks-all:

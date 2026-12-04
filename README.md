@@ -52,4 +52,4 @@ Keep your workspace healthy with these commands:
 
 - **Environment Mobility**: You can `cd` into any sub-repository (e.g., `nix-config`). Your environment and tools follow you automatically.
 - **Unified Settings**: Global IDE settings are managed in `nix-presets/code-common/settings.nix`.
-- **System Control**: Use `just --help` to see all automated maintenance recipes.
+- **System Control**: Use `just --list` to see all automated maintenance recipes.

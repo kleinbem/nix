@@ -63,6 +63,7 @@ mem_usage.txt
 
 # VS Code Workspace State
 state.vscdb*
+*.local.code-workspace
 
 # Agentic AI State (Unreviewed/Sensitive)
 .agent/knowledge/
