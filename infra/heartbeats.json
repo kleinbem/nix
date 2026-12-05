@@ -1,0 +1,63 @@
+{
+  "core-pi": {
+    "core-pi-alive": {
+      "grace": 1800,
+      "kind": "alive",
+      "timeout": 300
+    },
+    "core-pi-backup": {
+      "grace": 21600,
+      "kind": "backup",
+      "timeout": 86400
+    }
+  },
+  "hass-pi": {
+    "hass-pi-alive": {
+      "grace": 1800,
+      "kind": "alive",
+      "timeout": 300
+    },
+    "hass-pi-backup": {
+      "grace": 21600,
+      "kind": "backup",
+      "timeout": 86400
+    }
+  },
+  "mac-mini": {
+    "mac-mini-alive": {
+      "grace": 1800,
+      "kind": "alive",
+      "timeout": 300
+    },
+    "mac-mini-backup": {
+      "grace": 21600,
+      "kind": "backup",
+      "timeout": 86400
+    }
+  },
+  "nasbook": {
+    "nasbook-alive": {
+      "grace": 1800,
+      "kind": "alive",
+      "timeout": 300
+    },
+    "nasbook-backup": {
+      "grace": 21600,
+      "kind": "backup",
+      "timeout": 86400
+    }
+  },
+  "nixos-nvme": {},
+  "orin-nano": {
+    "orin-nano-alive": {
+      "grace": 1800,
+      "kind": "alive",
+      "timeout": 300
+    },
+    "orin-nano-backup": {
+      "grace": 21600,
+      "kind": "backup",
+      "timeout": 86400
+    }
+  }
+}
