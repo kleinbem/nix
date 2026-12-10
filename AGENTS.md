@@ -6,15 +6,17 @@ The real work is in the sibling repos (`nix-config`, `nix-presets`, `nix-hardwar
 `nix-packages`, `nix-devshells`, `nix-templates`); `nix-config` is the root flake and has its
 own `AGENTS.md`. The `kleinbem-fleet` skill maps every repo and fleet-wide recipe.
 
-- **Recipes:** `just` opens the interactive hub, `just --list` shows them all. `nix-config/`
-  has its own justfile, which shadows this one inside it.
+- **Recipes:** `just` opens the interactive hub, which lists the recipes of this justfile and
+  nix-config's. `just --list` shows only the justfile of the directory you're in; nix-config's
+  shadows this one inside it, and `just in nix-config <recipe>` runs one from here.
 - **Fresh clone of only this repo:** run `bash tools/bootstrap.sh` first. `just` can't parse
   until `kleinbem/` exists, because `.just/common.just` and `.just/jj.just` link into it.
 - **Local sibling edits:** `OVERRIDES` in `common.just` turns every sibling into an
   `--override-input` to its checkout, so builds pick up unpushed changes.
 - **`infra/`** is live OpenTofu (Cloudflare, GitHub secrets, Google, NetBird, Garage). It
-  lives here because it reads `infra/personas.json` and `infra/inventory.json`, generated
-  from nix-config (`tools/gen-iac-data.sh`). Applying it needs Martin's YubiKey for sops.
+  lives here because it reads `infra/personas.json` and `infra/inventory.json`, which this
+  repo's `tools/gen-iac-data.sh` generates from nix-config's `iac/data.nix` (sources:
+  `inventory.nix`, `personas.nix`). Applying it needs Martin's YubiKey for sops.
   New self-contained Terraform goes in its own repo.
 
 ## Deploy model
@@ -29,8 +31,9 @@ nixos-nvme switches only overnight (`deployAt`).
   SHA doesn't roll hosts back: roll back with a signed revert commit on top.
 - A `testing-<host>` branch on top of `production` is a per-host canary, applied with
   `switch-to-configuration test`; deleting it returns the host to `production`.
-- Something applied locally with `just dev::apply` stays until comin's next switch to
-  `production`. `just deployment::deploy-fleet` (colmena) pushes out of band.
+- Something applied locally (`just apply` here, `just dev::apply` in nix-config) stays until
+  comin's next switch to `production`. `just in nix-config deployment::deploy-fleet` (colmena)
+  pushes out of band.
 
 ## Before configuration work
 
