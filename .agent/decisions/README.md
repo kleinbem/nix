@@ -7,7 +7,7 @@ While `memory/` stores facts, and `PLAN.md` stores tasks, `decisions/` stores th
 
 ## Why use this?
 
-In 6 months, you will wonder: *"Why did we split `users` and `modules`?"* or *"Why did we choose `sops-nix` over `agenix`?"*
+In 6 months, you will wonder: *"Why did we make this architectural choice?"*
 The Cortex holds the answer.
 
 ## Format

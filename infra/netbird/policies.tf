@@ -211,3 +211,26 @@ resource "netbird_policy" "caddy_to_buzz_relay" {
     action        = "accept"
   }
 }
+
+# Personal devices and core-pi's Caddy -> Garage S3 (garage_s3 route in routes.tf, TCP 3900).
+resource "netbird_policy" "clients_to_garage_s3" {
+  name        = "clients-to-garage-s3"
+  description = "Allow personal devices and core-pi Caddy to reach Garage S3 (TCP 3900) via the garage-s3 route."
+  enabled     = true
+
+  rule {
+    name = "garage-s3"
+    sources = [
+      netbird_group.personal_devices.id,
+      netbird_group.cache.id,
+    ]
+    destinations = [
+      netbird_group.personal_devices.id,
+      netbird_group.cache.id,
+    ]
+    bidirectional = false
+    protocol      = "tcp"
+    ports         = ["3900"]
+    action        = "accept"
+  }
+}

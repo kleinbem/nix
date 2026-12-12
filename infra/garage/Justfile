@@ -12,7 +12,8 @@ secrets := "../../../kleinbem-secrets/infra/terraform.yaml"
 
 
 # State encryption (encryption.tf): passphrase from sops, same key as infra/.
-_enc := "TF_ENCRYPTION=\"key_provider \\\"pbkdf2\\\" \\\"state_key\\\" { passphrase = \\\"$(sops -d " + secrets + " | yq '.tofu_state_passphrase')\\\" }\""
+# Reject characters (", \, ${, %{) that would break HCL string interpolation.
+_enc := "pass=\"$(sops -d " + secrets + " | yq '.tofu_state_passphrase')\"; case \"$pass\" in *'\"'*|*'\\'*|*'${'*|*'%{'*) echo 'tofu_state_passphrase contains unsupported HCL characters' >&2; exit 1 ;; esac; export TF_ENCRYPTION=\"key_provider \\\"pbkdf2\\\" \\\"state_key\\\" { passphrase = \\\"$pass\\\" }\"; unset pass;"
 
 # Init (local state — no remote backend; see backend.tf). tofu init already
 # checks the encryption keys, so it needs the passphrase too.
