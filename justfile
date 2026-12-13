@@ -26,7 +26,7 @@ check:
     @cd {{quote(ROOT)}}/nix-config && just dev::check
 
 [group("Main")]
-attic-coverage host="$(hostname)":
+attic-coverage host=`hostname`:
     @cd {{quote(ROOT)}}/nix-config && just dev::attic-coverage {{quote(host)}}
 
 [group("Main")]
@@ -73,7 +73,7 @@ alias ship := ship-all
 # nix-config/personas.nix). e.g. `just as daniel save-all "fix: ui polish"`
 [group("Main")]
 [positional-arguments]
-as persona *args:
+as persona +args:
     @KLEINBEM_PERSONA={{quote(persona)}} just "jj::$2" "${@:3}"
 
 # e.g. `just in nix-config nixos::switch`, `just in nix-presets check`
