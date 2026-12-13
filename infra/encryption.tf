@@ -14,9 +14,9 @@ terraform {
     state {
       method = method.aes_gcm.state_enc
 
-      # Plaintext state is rejected, read or write. For a one-time
-      # `--migrate-state` from plaintext local state, add a temporary
-      # `fallback {}` block here, migrate, then remove it.
+      # Plaintext state is rejected, read or write. To migrate plaintext local
+      # state, temporarily add `method "unencrypted" "migrate" {}` and
+      # `fallback { method = method.unencrypted.migrate }`, run `tofu apply`, then remove both.
       enforced = true
     }
   }

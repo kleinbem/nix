@@ -16,10 +16,22 @@ if [ -z "$CONFIGS" ] || [ "$CONFIGS" = "null" ]; then
 fi
 
 work=""
-cleanup_work() { [ -n "$work" ] && rm -rf "$work"; }
+enc=""
+cleanup_work() {
+  if [ -n "$work" ]; then
+    if [ -f "$work/plain.yaml" ]; then
+      shred -u "$work/plain.yaml"
+    fi
+    rm -rf "$work"
+  fi
+  if [ -n "$enc" ]; then
+    rm -f "$enc"
+  fi
+}
 trap cleanup_work EXIT
 
 mapfile -t hosts < <(echo "$CONFIGS" | jq -r 'keys[]')
+wait "$!"
 for host in "${hosts[@]}"; do
   HOST_YAML="$SECRETS_ROOT/nix/per-host/${host}.yaml"
   if [ ! -f "$HOST_YAML" ]; then
@@ -37,12 +49,14 @@ for host in "${hosts[@]}"; do
       rmdir "$work"
       work=""
       rm -f "$enc"
+      enc=""
       exit 1
     fi
     shred -u "$work/plain.yaml"
     rmdir "$work"
     work=""
     mv "$enc" "$HOST_YAML"
+    enc=""
     echo "🟢 created nix/per-host/${host}.yaml with backup_r2_rclone_config"
   else
     echo "$CONFIGS" | jq -c --arg h "$host" '.[$h]' |

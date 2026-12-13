@@ -9,7 +9,7 @@ api-base: http://localhost:4000/v1
 # Mental Sandbox: Context Files
 read:
   - .agent/rules.md
-  - Justfile
+  - justfile
   - ../nix-config/docs/SYSTEM_REFERENCE.md
 
 # Performance Tuning for Intel i3 CPU
