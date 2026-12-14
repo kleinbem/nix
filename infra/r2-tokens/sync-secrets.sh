@@ -8,7 +8,8 @@ set -euo pipefail
 _here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SECRETS_ROOT="$(cd "${_here}/../../../kleinbem-secrets" && pwd)"
 
-CONFIGS=$(cd "$_here" && tofu output -json backup_r2_rclone_configs)
+ALL_OUTPUTS=$(cd "$_here" && tofu output -json)
+CONFIGS=$(printf '%s' "$ALL_OUTPUTS" | jq -c '.backup_r2_rclone_configs.value // empty')
 # No hosts left still syncs the shared credentials below.
 if [ -z "$CONFIGS" ] || [ "$CONFIGS" = "null" ]; then
   echo "⚠️  no backup_r2_rclone_configs output — skipped the per-host configs" >&2
@@ -20,7 +21,7 @@ enc=""
 cleanup_work() {
   if [ -n "$work" ]; then
     if [ -f "$work/plain.yaml" ]; then
-      shred -u "$work/plain.yaml"
+      shred -u "$work/plain.yaml" 2>/dev/null || rm -f "$work/plain.yaml"
     fi
     rm -rf "$work"
   fi
@@ -64,8 +65,6 @@ for host in "${hosts[@]}"; do
     echo "🟢 backup_r2_rclone_config in sync for ${host}"
   fi
 done
-
-ALL_OUTPUTS=$(cd "$_here" && tofu output -json)
 
 # Caddy's DNS-01 token (acme-dns.tf) → core-pi, read by nix-config
 # hosts/core-pi/secrets.nix into the caddy container's env file.

@@ -12,8 +12,8 @@ secrets := "../../../kleinbem-secrets/infra/terraform.yaml"
 
 
 # State encryption (encryption.tf): passphrase from sops, same key as infra/.
-# Reject characters (", \, ${, %{) that would break HCL string interpolation.
-_enc := "raw=\"$(sops -d " + secrets + ")\" || exit 1; pass=\"$(printf '%s\\n' \"$raw\" | yq '.tofu_state_passphrase')\"; unset raw; case \"$pass\" in ''|null) echo 'failed to read tofu_state_passphrase' >&2; exit 1 ;; *'\"'*|*'\\'*|*'${'*|*'%{'*) echo 'tofu_state_passphrase contains unsupported HCL characters' >&2; exit 1 ;; esac; export TF_ENCRYPTION=\"key_provider \\\"pbkdf2\\\" \\\"state_key\\\" { passphrase = \\\"$pass\\\" }\"; unset pass;"
+# Reject characters (", \, ${, %{, control chars) that break single-line HCL strings.
+_enc := "raw=\"$(sops -d " + secrets + ")\" || exit 1; pass=\"$(printf '%s\\n' \"$raw\" | yq '.tofu_state_passphrase')\"; unset raw; case \"$pass\" in ''|null) echo 'failed to read tofu_state_passphrase' >&2; exit 1 ;; *'\"'*|*'\\'*|*'${'*|*'%{'*|*[[:cntrl:]]*) echo 'tofu_state_passphrase contains unsupported HCL characters' >&2; exit 1 ;; esac; export TF_ENCRYPTION=\"key_provider \\\"pbkdf2\\\" \\\"state_key\\\" { passphrase = \\\"$pass\\\" }\"; unset pass;"
 
 # Init (local state — no remote backend; see backend.tf). tofu init already
 # checks the encryption keys, so it needs the passphrase too.
