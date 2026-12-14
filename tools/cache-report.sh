@@ -5,22 +5,37 @@
 # Usage: cache-report.sh [--days N] [--min-mb N] [DIR]
 set -euo pipefail
 
+usage() {
+  if [ "${1:-0}" = 0 ]; then sed -n '2,5p' "$0"; else sed -n '5p' "$0" >&2; fi
+  exit "${1:-0}"
+}
+
+# Prints the value after option $1, or exits with a usage error if it's missing or not a number.
+number_arg() {
+  if [ $# -lt 2 ] || ! [[ $2 =~ ^[0-9]+$ ]]; then
+    echo "$1 needs a whole number" >&2
+    usage 2
+  fi
+  echo "$2"
+}
+
 days=14
 min_mb=500
 dir="$HOME/.cache"
 while [ $# -gt 0 ]; do
   case "$1" in
   --days)
-    days=$2
+    days=$(number_arg "$@")
     shift 2
     ;;
   --min-mb)
-    min_mb=$2
+    min_mb=$(number_arg "$@")
     shift 2
     ;;
-  -h | --help)
-    sed -n '2,5p' "$0"
-    exit 0
+  -h | --help) usage ;;
+  -*)
+    echo "unknown option: $1" >&2
+    usage 2
     ;;
   *)
     dir=$1
@@ -28,14 +43,23 @@ while [ $# -gt 0 ]; do
     ;;
   esac
 done
-dir=${dir%/}
+# lsof prints absolute, symlink-free paths; compare against the same form.
+dir=$(cd -- "$dir" && pwd -P)
+base=${dir%/}
 now=$(date +%s)
 
 # One lsof call for the whole tree; per-entry calls take minutes.
-open_paths=$(lsof -w -Fn +D "$dir" 2>/dev/null | sed -n 's/^n//p' || true)
+scan_ok=1
+open_paths=""
+if command -v lsof >/dev/null; then
+  open_paths=$(lsof -w -Fn +D "$dir" 2>/dev/null | sed -n 's/^n//p' || true)
+else
+  scan_ok=0
+  echo "warning: lsof not found, can't tell which entries are in use; no rm line will be printed" >&2
+fi
 
 entries=()
-for e in "$dir"/* "$dir"/.[!.]*; do
+for e in "$base"/* "$base"/.[!.]*; do
   [ -e "$e" ] && [ ! -L "$e" ] || continue
   # cargo-targets holds one target per repo: report those, not the container.
   if [ "$(basename "$e")" = cargo-targets ] && [ -d "$e" ]; then
@@ -49,11 +73,13 @@ rows=()
 stale_kb=0
 stale=()
 for e in "${entries[@]}"; do
-  kb=$(du -sk -- "$e" 2>/dev/null | cut -f1)
-  [ "$((kb / 1024))" -ge "$min_mb" ] || continue
-  newest=$(find "$e" -xdev -printf '%T@\n' 2>/dev/null | sort -n | tail -1)
+  # An entry can vanish or be unreadable between the glob and here.
+  kb=$(du -sk -- "$e" 2>/dev/null | cut -f1 || true)
+  [ -n "$kb" ] && [ "$((kb / 1024))" -ge "$min_mb" ] || continue
+  newest=$(find "$e" -xdev -printf '%T@\n' 2>/dev/null | sort -n | tail -1 || true)
+  [ -n "$newest" ] || continue
   age=$(((now - ${newest%.*}) / 86400))
-  rel=${e#"$dir"/}
+  rel=${e#"$base"/}
   name=$(basename "$e")
   note=""
   if grep -qF -- "$e/" <<<"$open_paths" || grep -qxF -- "$e" <<<"$open_paths"; then
@@ -73,16 +99,20 @@ for e in "${entries[@]}"; do
   rows+=("$kb	$mark	$age	$rel	$note")
 done
 
-printf '%s\n' "${rows[@]}" | sort -t$'\t' -k1,1nr | while IFS=$'\t' read -r kb mark age rel note; do
-  printf '%s %8s %5sd  %-48s %s\n' "$mark" "$(numfmt --to=iec --from-unit=1024 "$kb")" "$age" "$rel" "$note"
-done
+if [ "${#rows[@]}" -gt 0 ]; then
+  printf '%s\n' "${rows[@]}" | sort -t$'\t' -k1,1nr | while IFS=$'\t' read -r kb mark age rel note; do
+    printf '%s %8s %5sd  %-48s %s\n' "$mark" "$(numfmt --to=iec --from-unit=1024 "$kb")" "$age" "$rel" "$note"
+  done
+fi
 
-total_kb=$(du -sk -- "$dir" 2>/dev/null | cut -f1)
+total_kb=$(du -sk -- "$dir" 2>/dev/null | cut -f1 || true)
 echo
-echo "$dir: $(numfmt --to=iec --from-unit=1024 "$total_kb") total; entries under ${min_mb} MB not listed."
-echo "* = newest file at least $days days old and nothing has it open: $(numfmt --to=iec --from-unit=1024 "$stale_kb")."
+echo "$dir: $(numfmt --to=iec --from-unit=1024 "${total_kb:-0}") total; entries under ${min_mb} MB not listed."
+open_note="nothing has it open"
+[ "$scan_ok" = 1 ] || open_note="open files not checked"
+echo "* = newest file at least $days days old, $open_note: $(numfmt --to=iec --from-unit=1024 "$stale_kb")."
 echo "Before deleting, check it can be rebuilt (build output, downloads, app cache), not kept evidence."
-if [ "${#stale[@]}" -gt 0 ]; then
+if [ "${#stale[@]}" -gt 0 ] && [ "$scan_ok" = 1 ]; then
   printf 'cd %q && rm -rf --' "$dir"
   printf ' %q' "${stale[@]}"
   echo

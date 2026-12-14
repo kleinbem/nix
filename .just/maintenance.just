@@ -263,8 +263,9 @@ clean-all *args="":
 
 # What fills ~/.cache and which entries look safe to delete; read-only (--days N, --min-mb N, DIR).
 [group("Cleanup")]
-cache-report *args="":
-    @bash ./tools/cache-report.sh {{args}}
+[positional-arguments]
+cache-report *args:
+    @bash ./tools/cache-report.sh "$@"
 
 # Empty .git/hooks in every repo, then let prek reinstall where a .pre-commit-config.yaml exists.
 [group("System")]
