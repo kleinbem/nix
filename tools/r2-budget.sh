@@ -29,6 +29,10 @@ auth=(-H "Authorization: Bearer $R2_BUDGET_TOKEN" -H "Content-Type: application/
 domain_api="$api/accounts/$CLOUDFLARE_ACCOUNT_ID/r2/buckets/$bucket/domains/custom"
 
 if [ "${1:-}" = --online ]; then
+  if [ "${DRY_RUN:-}" = 1 ]; then
+    echo "DRY_RUN: would bring $domain online"
+    exit 0
+  fi
   curl -fsS -X PUT "${auth[@]}" "$domain_api/$domain" --data '{"enabled": true}' | jq -e .success >/dev/null
   echo "$domain is online again"
   exit 0
