@@ -56,6 +56,8 @@ locals {
     "nix-detour"         = ["APP_ID", "APP_PRIVATE_KEY"]
     "revue"              = ["APP_ID", "APP_PRIVATE_KEY"]
     "coderabbit-steward" = ["APP_ID", "APP_PRIVATE_KEY"]
+    "attic-ui"           = ["APP_ID", "APP_PRIVATE_KEY"]
+    "foyer"              = ["APP_ID", "APP_PRIVATE_KEY"]
   }
 
   # Whether the token is set is not itself secret; for_each needs it plain.
