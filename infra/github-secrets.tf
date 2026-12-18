@@ -182,8 +182,8 @@ locals {
   dependabot_secret_pairs = merge([
     # nix-config: its required `check` (ci.yml), sync-docs and build-all mint
     # an app token on pull_request, so Dependabot PRs fail without these.
-    # kleinbem-site: kleinbem/actions dependabot-auto-merge.
-    for repo in ["kleinbem-site", "nix-packages", "nix-config", "mesh-distill-plugin"] : {
+    # kleinbem-site, nix-omarchy: kleinbem/actions dependabot-auto-merge.
+    for repo in ["kleinbem-site", "nix-packages", "nix-config", "nix-omarchy", "mesh-distill-plugin"] : {
       for n in keys(local.dependabot_app_secrets) : "${repo}/${n}" => { repo = repo, secret = n }
     }
   ]...)
