@@ -51,6 +51,7 @@ locals {
     "foyer",
     "nix-detour",
     "nix-gantry",
+    "nix-surveyor",
     "revue",
   ])
 }
