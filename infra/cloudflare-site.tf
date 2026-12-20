@@ -1,9 +1,17 @@
-# kleinbem-site on Cloudflare Pages at www.kleinbem.dev; the apex carries the
-# mail records and tunnel CNAME, so it only redirects. kleinbem-site's CI
-# builds and deploys with wrangler, so no build_config here. No vars either:
-# with a wrangler.jsonc Cloudflare ignores API-set vars, and CI puts the
-# secrets (github-secrets.tf) with `wrangler pages secret put`.
+# kleinbem-site is a Worker at www.kleinbem.dev; the apex carries the mail
+# records and tunnel CNAME, so it only redirects. kleinbem-site's CI deploys
+# the Worker (with its vars and secrets) using `cf deploy`; only the domain
+# lives here, so the CI token needs no zone rights.
 
+resource "cloudflare_workers_custom_domain" "kleinbem_site_www" {
+  account_id = var.cloudflare_account_id
+  zone_id    = data.cloudflare_zone.main.id
+  hostname   = "www.${local.primary_domain}"
+  service    = "kleinbem-site"
+}
+
+# The retired Pages project; removed once the Worker has served www for a while.
+# tracking: kleinbem/kleinbem-site#89
 resource "cloudflare_pages_project" "kleinbem_site" {
   account_id        = var.cloudflare_account_id
   name              = "kleinbem-site"
@@ -15,17 +23,11 @@ resource "cloudflare_pages_project" "kleinbem_site" {
   }
 }
 
-resource "cloudflare_pages_domain" "kleinbem_site_www" {
-  account_id   = var.cloudflare_account_id
-  project_name = cloudflare_pages_project.kleinbem_site.name
-  name         = "www.${local.primary_domain}"
-}
-
 # The apex keeps its tunnel CNAME (main.tf); this redirect runs first.
 resource "cloudflare_ruleset" "apex_to_www" {
   zone_id     = data.cloudflare_zone.main.id
   name        = "Apex to www redirect"
-  description = "kleinbem.dev -> www.kleinbem.dev (site now lives on Cloudflare Pages)"
+  description = "kleinbem.dev -> www.kleinbem.dev (the site lives on www)"
   kind        = "zone"
   phase       = "http_request_dynamic_redirect"
 
@@ -46,18 +48,4 @@ resource "cloudflare_ruleset" "apex_to_www" {
       }
     }
   ]
-}
-
-resource "cloudflare_dns_record" "kleinbem_site_www" {
-  zone_id = data.cloudflare_zone.main.id
-  name    = "www"
-  type    = "CNAME"
-  content = "${cloudflare_pages_project.kleinbem_site.name}.pages.dev"
-  proxied = true
-  ttl     = 1
-}
-
-moved {
-  from = cloudflare_record.kleinbem_site_www
-  to   = cloudflare_dns_record.kleinbem_site_www
 }
