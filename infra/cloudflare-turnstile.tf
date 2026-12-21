@@ -17,7 +17,7 @@ output "turnstile_site_key" {
 }
 
 output "turnstile_secret_key" {
-  description = "Turnstile secret key — sensitive. Read with `tofu output -raw turnstile_secret_key`, then sops --set it into kleinbem-secrets / set it as the TURNSTILE_SECRET_KEY repo secret — never paste it into chat or commit it."
+  description = "Turnstile secret key — sensitive. github-secrets.tf sends it to kleinbem-site's TURNSTILE_SECRET_KEY Actions secret; read it with `tofu output -raw turnstile_secret_key` only to debug — never paste it into chat or commit it."
   value       = cloudflare_turnstile_widget.kleinbem_site.secret
   sensitive   = true
 }
