@@ -123,8 +123,8 @@ done
 # Check if we have api token and account id
 API_TOKEN=$(echo "$DECRYPTED_YAML" | yq '.cloudflare_api_token')
 ACCOUNT_ID=$(echo "$COREPI_YAML" | yq '.cloudflare_account_id')
-# Pages-only token for kleinbem-site's CI (cloudflare-pages.tf), kept separate
-# from cloudflare_api_token.
+# Workers-only token for kleinbem-site's CI (`cf deploy`), kept separate from
+# cloudflare_api_token.
 PAGES_DEPLOY_TOKEN=$(echo "$DECRYPTED_YAML" | yq '.cloudflare_pages_deploy_token')
 
 if [ "$API_TOKEN" = "null" ] || [ -z "$API_TOKEN" ] || [ "$ACCOUNT_ID" = "null" ] || [ -z "$ACCOUNT_ID" ]; then
@@ -137,7 +137,7 @@ fi
 
 if [ "$PAGES_DEPLOY_TOKEN" = "null" ] || [ -z "$PAGES_DEPLOY_TOKEN" ]; then
   echo -e "${RED}❌ Missing cloudflare_pages_deploy_token ($TERRAFORM_FILE).${RESET}"
-  echo -e "This is a separate, narrower token from cloudflare_api_token — Cloudflare Pages: Edit only,"
+  echo -e "This is a separate, narrower token from cloudflare_api_token — Account: Workers Scripts: Edit only,"
   echo -e "for kleinbem-site's CI to deploy with. Add it with:"
   echo -e "  sops --set '[\"cloudflare_pages_deploy_token\"] \"<token value>\"' $TERRAFORM_FILE"
   exit 1
@@ -154,8 +154,8 @@ if [ "$TUNNEL_SECRET" = "null" ] || [ -z "$TUNNEL_SECRET" ]; then
   COREPI_YAML=$(sops -d "$COREPI_FILE")
 fi
 
-# Generate kleinbem-site's session secret if missing; only its Pages Functions
-# use it, so it lives in infra/terraform.yaml.
+# Generate kleinbem-site's session secret if missing; only its Worker
+# uses it, so it lives in infra/terraform.yaml.
 SESSION_SECRET=$(echo "$DECRYPTED_YAML" | yq '.kleinbem_site_session_secret')
 if [ "$SESSION_SECRET" = "null" ] || [ -z "$SESSION_SECRET" ]; then
   echo -e "${YELLOW}Generating new kleinbem-site session-signing secret...${RESET}"

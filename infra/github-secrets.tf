@@ -36,8 +36,8 @@ locals {
     # read them from the main-only apply environment, the PR plan and govern.py
     # use the read-only PLAN_* (both below).
     "github-config" = ["NTFY_ALERT_TOPIC", "CLOUDFLARE_ACCOUNT_ID"]
-    # Deploy token plus the Pages secrets kleinbem-site's ci.yaml sets with
-    # `wrangler pages secret put` before each deploy (see cloudflare-pages.tf).
+    # Deploy token plus the Worker secrets kleinbem-site's ci.yaml uploads
+    # with each `cf deploy` (see cloudflare-site.tf).
     # No RESEND_API_KEY yet: the contact form's mail send fails gracefully.
     "kleinbem-site" = [
       "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_PAGES_DEPLOY_TOKEN",

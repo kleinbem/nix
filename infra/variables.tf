@@ -13,7 +13,7 @@ variable "cloudflare_account_id" {
 variable "cloudflare_pages_deploy_token" {
   type        = string
   sensitive   = true
-  description = "Narrowly-scoped (Cloudflare Pages: Edit only) API token for kleinbem-site's CI to run `wrangler pages deploy`. Deliberately separate from cloudflare_api_token — a leaked CI secret shouldn't be able to touch DNS/WAF/Zero Trust. Distributed as the CLOUDFLARE_PAGES_DEPLOY_TOKEN Actions secret via github-secrets.tf."
+  description = "Narrowly-scoped (Account: Workers Scripts: Edit only) API token for kleinbem-site's CI to run `cf deploy`. The name predates the move from Pages to Workers. Deliberately separate from cloudflare_api_token — a leaked CI secret shouldn't be able to touch DNS/WAF/Zero Trust. Distributed as the CLOUDFLARE_PAGES_DEPLOY_TOKEN Actions secret via github-secrets.tf."
 }
 
 variable "cloudflare_tunnel_secret" {
