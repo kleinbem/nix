@@ -42,6 +42,7 @@ locals {
     "kleinbem-site" = [
       "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_PAGES_DEPLOY_TOKEN",
       "AUTHENTIK_CLIENT_SECRET", "AUTH_SESSION_SECRET", "TURNSTILE_SECRET_KEY",
+      "NTFY_ALERT_TOPIC",
     ]
   }
 
@@ -446,4 +447,27 @@ resource "github_actions_environment_secret" "github_config_report" {
   environment = github_repository_environment.github_config_report.environment
   secret_name = each.key
   value       = local.github_config_apply_secrets[each.key]
+}
+
+# Optional tokens for kleinbem-site's sync-profiles.yaml workflow. Direct var
+# refs keep targeted applies clear of Authentik; empty keys are skipped.
+locals {
+  kleinbem_site_sync_secrets = {
+    "HF_CARDS_TOKEN"   = var.kleinbem_site_hf_cards_token
+    "GH_PROFILE_TOKEN" = var.kleinbem_site_gh_profile_token
+    "DEVTO_API_KEY"    = var.kleinbem_site_devto_api_key
+  }
+  kleinbem_site_sync_enabled = toset(compact([
+    nonsensitive(var.kleinbem_site_hf_cards_token != "") ? "HF_CARDS_TOKEN" : "",
+    nonsensitive(var.kleinbem_site_gh_profile_token != "") ? "GH_PROFILE_TOKEN" : "",
+    nonsensitive(var.kleinbem_site_devto_api_key != "") ? "DEVTO_API_KEY" : "",
+  ]))
+}
+
+resource "github_actions_secret" "kleinbem_site_sync" {
+  for_each = local.kleinbem_site_sync_enabled
+
+  repository  = "kleinbem-site"
+  secret_name = each.key
+  value       = local.kleinbem_site_sync_secrets[each.key]
 }

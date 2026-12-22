@@ -227,3 +227,26 @@ variable "revue_webhook_secret" {
   default     = ""
   description = "HMAC-SHA256 secret for Revue's GitHub webhooks (kleinbem-secrets/nix/per-host/nixos-nvme.yaml, revue_webhook_secret). Empty = webhooks not provisioned."
 }
+
+# Optional tokens for kleinbem-site's sync-profiles.yaml workflow (infra/terraform.yaml).
+# Empty = secret not distributed; workflow skips that platform cleanly.
+variable "kleinbem_site_hf_cards_token" {
+  type        = string
+  sensitive   = true
+  default     = ""
+  description = "Fine-grained Hugging Face token (repo-write on kleinbem/*) distributed as kleinbem-site's HF_CARDS_TOKEN Actions secret. Empty = not distributed."
+}
+
+variable "kleinbem_site_gh_profile_token" {
+  type        = string
+  sensitive   = true
+  default     = ""
+  description = "Narrow GitHub PAT (user profile write) distributed as kleinbem-site's GH_PROFILE_TOKEN Actions secret for /user bio/social sync. Empty = not distributed."
+}
+
+variable "kleinbem_site_devto_api_key" {
+  type        = string
+  sensitive   = true
+  default     = ""
+  description = "DEV.to (Forem) API key distributed as kleinbem-site's DEVTO_API_KEY Actions secret for canonical blog syndication. Empty = not distributed."
+}
