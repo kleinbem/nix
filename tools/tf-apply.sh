@@ -249,6 +249,10 @@ if [ "$ATTIC_PULL" = "null" ]; then
 fi
 # Optional: write token for the kleinbem-nixpkgs-review Cachix cache.
 CACHIX_TOKEN=$(echo "$DECRYPTED_YAML" | yq '.cachix_auth_token')
+# Optional: tokens for kleinbem-site's sync-profiles.yaml workflow.
+SITE_HF_CARDS_TOKEN=$(echo "$DECRYPTED_YAML" | yq '.kleinbem_site_hf_cards_token')
+SITE_GH_PROFILE_TOKEN=$(echo "$DECRYPTED_YAML" | yq '.kleinbem_site_gh_profile_token')
+SITE_DEVTO_API_KEY=$(echo "$DECRYPTED_YAML" | yq '.kleinbem_site_devto_api_key')
 # Optional: public cache S3 credentials (from r2-tokens/sync-secrets.sh) and the
 # hand-made signing key.
 PUBLIC_CACHE_KEY_ID=$(echo "$DECRYPTED_YAML" | yq '.public_cache_access_key_id')
@@ -286,6 +290,9 @@ HEALTHCHECKS_API_KEY=$(echo "$DECRYPTED_YAML" | yq '.healthchecks_api_key')
 [ "$GH_APP_PRIVATE_KEY" = "null" ] && GH_APP_PRIVATE_KEY=""
 [ "$ATTIC_PUSH" = "null" ] && ATTIC_PUSH=""
 [ "$CACHIX_TOKEN" = "null" ] && CACHIX_TOKEN=""
+[ "$SITE_HF_CARDS_TOKEN" = "null" ] && SITE_HF_CARDS_TOKEN=""
+[ "$SITE_GH_PROFILE_TOKEN" = "null" ] && SITE_GH_PROFILE_TOKEN=""
+[ "$SITE_DEVTO_API_KEY" = "null" ] && SITE_DEVTO_API_KEY=""
 [ "$PUBLIC_CACHE_KEY_ID" = "null" ] && PUBLIC_CACHE_KEY_ID=""
 [ "$PUBLIC_CACHE_SECRET" = "null" ] && PUBLIC_CACHE_SECRET=""
 [ "$PUBLIC_CACHE_SIGNING_KEY" = "null" ] && PUBLIC_CACHE_SIGNING_KEY=""
@@ -351,6 +358,9 @@ export TF_VAR_github_app_private_key="$GH_APP_PRIVATE_KEY"
 export TF_VAR_attic_push_token="$ATTIC_PUSH"
 export TF_VAR_attic_pull_token="$ATTIC_PULL"
 export TF_VAR_cachix_auth_token="$CACHIX_TOKEN"
+export TF_VAR_kleinbem_site_hf_cards_token="$SITE_HF_CARDS_TOKEN"
+export TF_VAR_kleinbem_site_gh_profile_token="$SITE_GH_PROFILE_TOKEN"
+export TF_VAR_kleinbem_site_devto_api_key="$SITE_DEVTO_API_KEY"
 export TF_VAR_public_cache_access_key_id="$PUBLIC_CACHE_KEY_ID"
 export TF_VAR_public_cache_secret_access_key="$PUBLIC_CACHE_SECRET"
 export TF_VAR_public_cache_signing_key="$PUBLIC_CACHE_SIGNING_KEY"
