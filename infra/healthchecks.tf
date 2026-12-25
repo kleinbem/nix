@@ -20,7 +20,7 @@ variable "healthchecks_api_key" {
 
 variable "healthchecks_channel_kinds" {
   type        = list(string)
-  default     = ["email"]
+  default     = ["email", "ntfy"]
   description = "Integration kinds (one per kind, set up once in the healthchecks.io UI) every check notifies. A new account starts with an email integration; add e.g. \"ntfy\" (public ntfy.sh — never ntfy.kleinbem.dev, it lives on core-pi) or \"telegram\" here after creating it."
 }
 
