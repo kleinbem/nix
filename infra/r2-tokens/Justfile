@@ -9,12 +9,17 @@ default:
 # sops, yq and jq. Each recipe decrypts sops again, so don't chain
 # `just plan && just apply`; `apply` shows the plan first.
 
-# Refresh ../backup-hosts.json from nix-config#backupHosts. Soft-fail: the
-# committed copy is enough to plan.
+# Refresh ../backup-hosts.json from nix-config#backupHosts. Soft-fail for
+# read-only init/plan/sync; apply uses _gen-strict so a failed regeneration
+# cannot silently skip a host revocation.
 [private]
 _gen:
     @../../tools/gen-iac-data.sh >/dev/null || \
       echo "⚠️  gen-iac-data.sh failed — using the committed infra/*.json (may be stale)"
+
+[private]
+_gen-strict:
+    @env -u IAC_DATA_SKIP_FLAKE ../../tools/gen-iac-data.sh >/dev/null
 
 # Init the R2 backend (state-env.sh feeds backend config + encryption).
 init: _gen
@@ -26,7 +31,7 @@ plan: _gen
 
 # Apply (asks for confirmation), then write each host's rclone config into
 # kleinbem-secrets/nix/per-host/<host>.yaml.
-apply: _gen
+apply: _gen-strict
     @. ./state-env.sh && tofu init -input=false -backend-config=.r2-backend.hcl >/dev/null && ../../tools/tofu-guarded-apply.sh && ./sync-secrets.sh
 
 # Re-sync kleinbem-secrets from current state without applying.

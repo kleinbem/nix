@@ -11,7 +11,7 @@ set working-directory := ".."
 format-all:
     @echo "🎨 Formatting all Nix/Shell/Python code (sub-flakes + meta)..."
     @for repo in {{REPOS}}; do \
-        if [ "$repo" != "github-config" ] && [ -f "{{ROOT}}/$repo/flake.nix" ]; then echo "  └─ $repo"; ( cd "{{ROOT}}/$repo" && nix fmt ); fi; \
+        if [ "$repo" != "github-config" ] && [ -f "{{ROOT}}/$repo/flake.nix" ]; then echo "  └─ $repo"; ( cd "{{ROOT}}/$repo" && nix fmt ) || exit 1; fi; \
     done
     @echo "  └─ meta files"
     @nix run {{ROOT}}/nix-devshells#formatter-meta
@@ -61,7 +61,7 @@ _check-flakes *args="--impure":
     for repo in {{REPOS}}; do \
         if [ -f "{{ROOT}}/$repo/flake.nix" ]; then \
             echo "  └─ $repo"; \
-            {{LOCK_CMD}} nix flake check {{ROOT}}/$repo --impure {{OVERRIDES}} {{args}} 2>&1 \
+            {{LOCK_CMD}} nix flake check --no-build {{ROOT}}/$repo --impure {{OVERRIDES}} {{args}} 2>&1 \
                 | { grep -v "does not match any input" || true; } || failed="$failed $repo"; \
         fi; \
     done; \
@@ -256,7 +256,7 @@ audit-security *args="":
 clean-all *args="":
     @echo "🧹 Cleaning up workspace and system..."
     @{{LOCK_CMD}} {{TIMER}} nix-env --delete-generations +{{KEEP}} {{args}}
-    @{{LOCK_CMD}} {{TIMER}} nix-collect-garbage -d {{args}}
+    @{{LOCK_CMD}} {{TIMER}} nix-collect-garbage {{args}}
     @for repo in {{REPOS}}; do \
         git -C {{ROOT}}/$repo gc --prune=now; \
     done
@@ -308,33 +308,104 @@ find pattern:
 update-cached:
     #!/usr/bin/env bash
     set -uo pipefail
-    lock={{ROOT}}/nix-config/flake.lock
-    # Another locked run may be mid-update: don't back up or restore under it.
-    if ! flock -n {{LOCK_FILE}} true; then
-        echo "❌ Workspace locked at {{LOCK_FILE}}. Run \`just maintenance::who\` to check."; exit 1
-    fi
-    # Per-run backup, so a second run can't overwrite this one's.
-    bak=$(mktemp "$lock.bak.XXXXXX")
-    cp "$lock" "$bak"
-    restore() { mv "$bak" "$lock"; echo "❌ $1: nix-config/flake.lock restored, sub-flake locks it already updated are not (check just status-all)"; exit 1; }
-    echo "🔄 Updating lockfile (nix flake update)..."
-    {{LOCK_CMD}} bash -c "cd {{ROOT}}/nix-config && nix flake update" || restore "Update failed"
-    just maintenance::update-local || restore "Lock sync failed"
-    echo "🔍 Checking if new updates require heavy local builds (evaluating checks)..."
-    if ! output=$({{LOCK_CMD}} nix build --no-link --dry-run {{ROOT}}/nix-config#checks.x86_64-linux.host-nixos-nvme {{OVERRIDES}} --impure 2>&1); then
-        echo "$output"
-        echo "❌ Dry run failed (the new lock may not evaluate). Reverting flake.lock..."
-        mv "$bak" "$lock"
-        just maintenance::update-local
+    # Hold the workspace lock for the entire update/sync/dry-run/restore cycle.
+    # Inner commands run directly (not via LOCK_CMD) so they don't contend with FD 9.
+    exec 9>>{{LOCK_FILE}}
+    if ! flock -n 9; then
+        echo "❌ Workspace locked at {{LOCK_FILE}}. Run \`just maintenance::who\` to check."
         exit 1
     fi
-    if echo "$output" | grep -q "will be built:"; then
-        echo "❌ Updates require local builds! Reverting flake.lock..."
-        mv "$bak" "$lock"
-        just maintenance::update-local
+    bak_dir=$(mktemp -d "${TMPDIR:-/tmp}/kleinbem-update-cached.XXXXXX") || {
+        echo "❌ Failed to create temporary backup directory"
+        exit 1
+    }
+    need_restore=0
+    keep_backups=0
+    backed_up=()
+    restore_all() {
+        local rc=0
+        for repo in "${backed_up[@]}"; do
+            if ! cp -p "$bak_dir/$repo.flake.lock" "{{ROOT}}/$repo/flake.lock"; then
+                echo "❌ Failed to restore {{ROOT}}/$repo/flake.lock" >&2
+                rc=1
+                continue
+            fi
+            if ! git -C "{{ROOT}}/$repo" reset -q -- flake.lock; then
+                echo "❌ Failed to unstage {{ROOT}}/$repo/flake.lock" >&2
+                rc=1
+            fi
+        done
+        if [ "$rc" -ne 0 ]; then
+            keep_backups=1
+        fi
+        return "$rc"
+    }
+    cleanup() {
+        if [ "$need_restore" -eq 1 ]; then
+            if restore_all; then
+                need_restore=0
+            else
+                echo "❌ Interrupted: some flake.lock files failed to restore" >&2
+            fi
+        fi
+        if [ "$keep_backups" -eq 1 ]; then
+            echo "⚠️  Preserved lockfile backups in $bak_dir" >&2
+        else
+            rm -rf "$bak_dir"
+        fi
+    }
+    trap cleanup EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    for repo in {{REPOS}}; do
+        f="{{ROOT}}/$repo/flake.lock"
+        [ -f "$f" ] || continue
+        rc=0
+        git -C "{{ROOT}}/$repo" diff --cached --quiet -- flake.lock || rc=$?
+        if [ "$rc" -eq 1 ]; then
+            echo "❌ {{ROOT}}/$repo/flake.lock already has staged changes — commit or unstage before running update-cached"
+            exit 1
+        elif [ "$rc" -ne 0 ]; then
+            echo "❌ Failed to check git index for {{ROOT}}/$repo/flake.lock (exit $rc)" >&2
+            exit 1
+        fi
+        if ! cp -p "$f" "$bak_dir/$repo.flake.lock"; then
+            echo "❌ Failed to back up $f — aborting before updating any lockfiles"
+            exit 1
+        fi
+        backed_up+=("$repo")
+    done
+    fail_restore() {
+        if restore_all; then
+            need_restore=0
+            echo "❌ $1: all backed-up flake.lock files restored."
+        else
+            need_restore=0
+            echo "❌ $1: some flake.lock files failed to restore (see errors above)." >&2
+        fi
+        exit 1
+    }
+    need_restore=1
+    echo "🔄 Updating lockfile (nix flake update)..."
+    (cd "{{ROOT}}/nix-config" && nix flake update) || fail_restore "Update failed"
+    python3 ./tools/sync_locks.py || fail_restore "Lock sync failed"
+    echo "🔍 Checking if new updates require heavy local builds (evaluating checks)..."
+    if ! output=$(nix build --no-link --dry-run "{{ROOT}}/nix-config#checks.x86_64-linux.host-nixos-nvme" {{OVERRIDES}} --impure 2>&1); then
+        echo "$output"
+        fail_restore "Dry run failed (the new lock may not evaluate)"
+    fi
+    if grep -q "will be built:" <<<"$output"; then
+        echo "❌ Updates require local builds! Reverting all flake.lock files..."
+        if restore_all; then
+            need_restore=0
+        else
+            need_restore=0
+            echo "❌ Failed to restore all flake.lock files (see errors above)." >&2
+            exit 1
+        fi
     else
+        need_restore=0
         echo "✅ Updates are fully cached! Lockfile updated successfully."
-        rm "$bak"
     fi
 
 [group("Updates")]

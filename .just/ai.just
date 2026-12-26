@@ -13,15 +13,25 @@ knowledge-sync:
         if [ "$repo" = "{{file_name(justfile_directory())}}" ]; then continue; fi; \
         if [ -d "{{ROOT}}/$repo/.agent/knowledge" ]; then \
             echo "Pulling knowledge from $repo..."; \
-            rsync -av --delete {{ROOT}}/$repo/.agent/knowledge/ .agent/knowledge/$repo/ 2>/dev/null || true; \
+            mkdir -p ".agent/knowledge/$repo" && rsync -av --delete "{{ROOT}}/$repo/.agent/knowledge/" ".agent/knowledge/$repo/" || exit 1; \
         fi \
     done
 
 [group("Knowledge")]
 distill-session title="unnamed-session":
-    @echo "🧠 Distilling knowledge into permanence: {{title}}"
-    @mkdir -p .agent/knowledge
-    @jj diff | nix run nixpkgs#llm -- "Summarize these changes into a technical knowledge item for the meta-repo." > {{quote(".agent/knowledge/distilled-" + title + ".md")}}
+    #!/usr/bin/env bash
+    set -euo pipefail
+    printf '🧠 Distilling knowledge into permanence: %s\n' {{quote(title)}}
+    mkdir -p .agent/knowledge
+    dest={{quote(".agent/knowledge/distilled-" + title + ".md")}}
+    if [ -d "$dest" ]; then
+        echo "❌ Destination $dest is a directory" >&2
+        exit 1
+    fi
+    tmp=$(mktemp .agent/knowledge/.distilled.XXXXXX)
+    trap 'rm -f "$tmp"' EXIT
+    jj --no-pager diff | nix run nixpkgs#llm -- "Summarize these changes into a technical knowledge item for the meta-repo." > "$tmp"
+    mv -T "$tmp" "$dest"
 
 [group("Coding")]
 architect:

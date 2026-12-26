@@ -26,7 +26,13 @@ sync:
                 case "$target" in /nix/store/*) rm -f "$link";; esac; \
             done; \
             for ext in "$bundle"/share/vscode/extensions/*; do \
-                ln -sf "$ext" "$ext_dir/$(basename "$ext")"; \
+                [ -e "$ext" ] || continue; \
+                dest="$ext_dir/$(basename "$ext")"; \
+                if [ -e "$dest" ] && [ ! -L "$dest" ]; then \
+                    echo "  ❌ $dest exists and is not a symlink — move or remove it before syncing" >&2; \
+                    exit 1; \
+                fi; \
+                ln -sfn "$ext" "$dest" || exit 1; \
             done; \
             echo "  ✅ $editor synced"; \
         else \
