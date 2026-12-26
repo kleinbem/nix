@@ -324,8 +324,13 @@ update-cached:
     for repo in {{REPOS}}; do
         f="{{ROOT}}/$repo/flake.lock"
         [ -f "$f" ] || continue
-        if ! git -C "{{ROOT}}/$repo" diff --cached --quiet -- flake.lock 2>/dev/null; then
+        rc=0
+        git -C "{{ROOT}}/$repo" diff --cached --quiet -- flake.lock || rc=$?
+        if [ "$rc" -eq 1 ]; then
             echo "❌ {{ROOT}}/$repo/flake.lock already has staged changes — commit or unstage before running update-cached"
+            exit 1
+        elif [ "$rc" -ne 0 ]; then
+            echo "❌ Failed to check git index for {{ROOT}}/$repo/flake.lock (exit $rc)" >&2
             exit 1
         fi
         if ! cp -p "$f" "$bak_dir/$repo.flake.lock"; then
