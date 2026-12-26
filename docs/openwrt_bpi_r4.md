@@ -4,7 +4,7 @@ This document outlines the steps to integrate your BPI-R4 router as the primary 
 
 ## 1. Network Topology
 - **Host Bridge (`cbr0`)**: `10.85.46.1/24` (NixOS Workstation container bridge)
-- **BPI-R4 LAN**: use a non-overlapping LAN subnet (e.g. `192.168.1.1/24`) with a static route for `10.85.46.0/24` via the workstation's LAN IP — or attach a dedicated BPI-R4 port directly to the `cbr0` link as `10.85.46.2/24`. Do not reuse `10.85.46.0/24` on an unbridged LAN, or the subnet route below will not reach `cbr0` containers.
+- **BPI-R4 LAN**: use a non-overlapping LAN subnet (e.g. `192.168.1.1/24`) with a static route for `10.85.46.0/24` via the workstation's LAN IP — and on the workstation enable IPv4 forwarding (`boot.kernel.sysctl."net.ipv4.ip_forward" = 1`), allow forwarding between the LAN interface and `cbr0` in the firewall, and verify the return route back to the BPI-R4 LAN — or attach a dedicated BPI-R4 port directly to the `cbr0` link as `10.85.46.2/24`. Do not reuse `10.85.46.0/24` on an unbridged LAN, or the subnet route below will not reach `cbr0` containers.
 
 ## 2. Service Discovery (DNS)
 Use an internal unicast DNS domain (e.g. `home.arpa` per RFC 8375) rather than `.local` (which RFC 6762 reserves for link-local mDNS):

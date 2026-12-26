@@ -24,10 +24,14 @@ distill-session title="unnamed-session":
     printf '🧠 Distilling knowledge into permanence: %s\n' {{quote(title)}}
     mkdir -p .agent/knowledge
     dest={{quote(".agent/knowledge/distilled-" + title + ".md")}}
+    if [ -d "$dest" ]; then
+        echo "❌ Destination $dest is a directory" >&2
+        exit 1
+    fi
     tmp=$(mktemp .agent/knowledge/.distilled.XXXXXX)
     trap 'rm -f "$tmp"' EXIT
     jj --no-pager diff | nix run nixpkgs#llm -- "Summarize these changes into a technical knowledge item for the meta-repo." > "$tmp"
-    mv "$tmp" "$dest"
+    mv -T "$tmp" "$dest"
 
 [group("Coding")]
 architect:

@@ -19,7 +19,7 @@ _gen:
 
 [private]
 _gen-strict:
-    @../../tools/gen-iac-data.sh >/dev/null
+    @env -u IAC_DATA_SKIP_FLAKE ../../tools/gen-iac-data.sh >/dev/null
 
 # Init the R2 backend (state-env.sh feeds backend config + encryption).
 init: _gen

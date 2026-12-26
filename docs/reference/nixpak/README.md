@@ -34,4 +34,4 @@ This repository serves as the **entry point** and **conductor** for the federate
 
 - **Edit Configuration**: Go to `nix-config`.
 - **Add New Hardware**: Edit `nix-hardware`, then update `nix-config`'s lockfile.
-- **Update All**: Run `just maintenance::update-local` in this directory to sync lockfiles across all sub-flakes. It stages the changes without committing them.
+- **Update All**: Push any local sub-flake commits first (unpushed HEADs are skipped), then run `just maintenance::update-local` in this directory to sync lockfiles across all sub-flakes. It stages the changes without committing them.

@@ -320,6 +320,7 @@ update-cached:
         exit 1
     }
     need_restore=0
+    keep_backups=0
     backed_up=()
     restore_all() {
         local rc=0
@@ -329,15 +330,29 @@ update-cached:
                 rc=1
                 continue
             fi
-            git -C "{{ROOT}}/$repo" reset -q -- flake.lock 2>/dev/null || true
+            if ! git -C "{{ROOT}}/$repo" reset -q -- flake.lock; then
+                echo "❌ Failed to unstage {{ROOT}}/$repo/flake.lock" >&2
+                rc=1
+            fi
         done
+        if [ "$rc" -ne 0 ]; then
+            keep_backups=1
+        fi
         return "$rc"
     }
     cleanup() {
         if [ "$need_restore" -eq 1 ]; then
-            restore_all || echo "❌ Interrupted: some flake.lock files failed to restore" >&2
+            if restore_all; then
+                need_restore=0
+            else
+                echo "❌ Interrupted: some flake.lock files failed to restore" >&2
+            fi
         fi
-        rm -rf "$bak_dir"
+        if [ "$keep_backups" -eq 1 ]; then
+            echo "⚠️  Preserved lockfile backups in $bak_dir" >&2
+        else
+            rm -rf "$bak_dir"
+        fi
     }
     trap cleanup EXIT
     trap 'exit 130' INT
@@ -381,7 +396,10 @@ update-cached:
     if grep -q "will be built:" <<<"$output"; then
         echo "❌ Updates require local builds! Reverting all flake.lock files..."
         need_restore=0
-        restore_all
+        if ! restore_all; then
+            echo "❌ Failed to restore all flake.lock files (see errors above)." >&2
+            exit 1
+        fi
     else
         need_restore=0
         echo "✅ Updates are fully cached! Lockfile updated successfully."

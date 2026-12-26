@@ -7,7 +7,7 @@ import 'common.just'
 [group("Shells")]
 workspace:
     @echo "🧰 Entering Workspace DevShell..."
-    @nix develop {{ROOT}}/nix-devshells#workspace
+    @nix develop {{quote(ROOT)}}/nix-devshells#workspace
 
 [group("Shells")]
 pentest:
