@@ -35,11 +35,11 @@ just creds     # print access key id + secret for restic / tofu (capture these!)
 just schema    # verify provider resource/attribute names
 ```
 
-## Status: SCAFFOLD — schema-verified, not yet applied
-- `jkossis/garage` **v1.0.4** (community), pinned in `main.tf`. NOT on the
+## Status: SCAFFOLD — schema-verified on v1.0.4, bumped to 1.0.5, not yet applied
+- `jkossis/garage` **1.0.5** (community), pinned in `main.tf`. NOT on the
   OpenTofu registry → source is fully qualified to the Terraform registry.
-  Bucket/key/permission attributes verified against v1.0.4 via `just schema`;
-  re-verify on upgrades.
+  Bucket/key/permission attributes were verified against v1.0.4 via `just schema`;
+  re-verify against 1.0.5 before applying.
 - **Local state** by design — this root creates the `tofu-state` bucket, so it
   can't store its own state in it (see `backend.tf`).
 - After applying, other roots (e.g. `infra/netbird`) can migrate their state into

@@ -39,4 +39,6 @@ jobs:
         run: tools/r2-budget.sh
       - name: Bring the cache back online
         if: ${{ inputs.online }}
+        env:
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
         run: tools/r2-budget.sh --online
