@@ -376,10 +376,11 @@ update-cached:
         backed_up+=("$repo")
     done
     fail_restore() {
-        need_restore=0
         if restore_all; then
+            need_restore=0
             echo "❌ $1: all backed-up flake.lock files restored."
         else
+            need_restore=0
             echo "❌ $1: some flake.lock files failed to restore (see errors above)." >&2
         fi
         exit 1
@@ -395,8 +396,10 @@ update-cached:
     fi
     if grep -q "will be built:" <<<"$output"; then
         echo "❌ Updates require local builds! Reverting all flake.lock files..."
-        need_restore=0
-        if ! restore_all; then
+        if restore_all; then
+            need_restore=0
+        else
+            need_restore=0
             echo "❌ Failed to restore all flake.lock files (see errors above)." >&2
             exit 1
         fi
