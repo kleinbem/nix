@@ -32,7 +32,7 @@ sync:
                     echo "  ❌ $dest exists and is not a symlink — move or remove it before syncing" >&2; \
                     exit 1; \
                 fi; \
-                ln -sfn "$ext" "$dest"; \
+                ln -sfn "$ext" "$dest" || exit 1; \
             done; \
             echo "  ✅ $editor synced"; \
         else \

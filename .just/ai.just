@@ -21,7 +21,7 @@ knowledge-sync:
 distill-session title="unnamed-session":
     #!/usr/bin/env bash
     set -euo pipefail
-    echo "🧠 Distilling knowledge into permanence: {{title}}"
+    printf '🧠 Distilling knowledge into permanence: %s\n' {{quote(title)}}
     mkdir -p .agent/knowledge
     dest={{quote(".agent/knowledge/distilled-" + title + ".md")}}
     tmp=$(mktemp .agent/knowledge/.distilled.XXXXXX)

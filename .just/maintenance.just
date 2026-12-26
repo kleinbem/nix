@@ -321,20 +321,18 @@ update-cached:
     }
     trap 'rm -rf "$bak_dir"' EXIT
     backed_up=()
-    declare -A was_staged=()
     for repo in {{REPOS}}; do
         f="{{ROOT}}/$repo/flake.lock"
         [ -f "$f" ] || continue
+        if ! git -C "{{ROOT}}/$repo" diff --cached --quiet -- flake.lock 2>/dev/null; then
+            echo "❌ {{ROOT}}/$repo/flake.lock already has staged changes — commit or unstage before running update-cached"
+            exit 1
+        fi
         if ! cp -p "$f" "$bak_dir/$repo.flake.lock"; then
             echo "❌ Failed to back up $f — aborting before updating any lockfiles"
             exit 1
         fi
         backed_up+=("$repo")
-        if git -C "{{ROOT}}/$repo" diff --cached --quiet -- flake.lock 2>/dev/null; then
-            was_staged["$repo"]=0
-        else
-            was_staged["$repo"]=1
-        fi
     done
     restore_all() {
         local rc=0
@@ -344,15 +342,16 @@ update-cached:
                 rc=1
                 continue
             fi
-            if [ "${was_staged[$repo]}" -eq 0 ]; then
-                git -C "{{ROOT}}/$repo" reset -q -- flake.lock 2>/dev/null || true
-            fi
+            git -C "{{ROOT}}/$repo" reset -q -- flake.lock 2>/dev/null || true
         done
         return "$rc"
     }
     fail_restore() {
-        restore_all || true
-        echo "❌ $1: all backed-up flake.lock files restored."
+        if restore_all; then
+            echo "❌ $1: all backed-up flake.lock files restored."
+        else
+            echo "❌ $1: some flake.lock files failed to restore (see errors above)." >&2
+        fi
         exit 1
     }
     echo "🔄 Updating lockfile (nix flake update)..."
