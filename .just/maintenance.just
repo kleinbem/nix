@@ -319,8 +319,29 @@ update-cached:
         echo "❌ Failed to create temporary backup directory"
         exit 1
     }
-    trap 'rm -rf "$bak_dir"' EXIT
+    need_restore=0
     backed_up=()
+    restore_all() {
+        local rc=0
+        for repo in "${backed_up[@]}"; do
+            if ! cp -p "$bak_dir/$repo.flake.lock" "{{ROOT}}/$repo/flake.lock"; then
+                echo "❌ Failed to restore {{ROOT}}/$repo/flake.lock" >&2
+                rc=1
+                continue
+            fi
+            git -C "{{ROOT}}/$repo" reset -q -- flake.lock 2>/dev/null || true
+        done
+        return "$rc"
+    }
+    cleanup() {
+        if [ "$need_restore" -eq 1 ]; then
+            restore_all || echo "❌ Interrupted: some flake.lock files failed to restore" >&2
+        fi
+        rm -rf "$bak_dir"
+    }
+    trap cleanup EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
     for repo in {{REPOS}}; do
         f="{{ROOT}}/$repo/flake.lock"
         [ -f "$f" ] || continue
@@ -339,19 +360,8 @@ update-cached:
         fi
         backed_up+=("$repo")
     done
-    restore_all() {
-        local rc=0
-        for repo in "${backed_up[@]}"; do
-            if ! cp -p "$bak_dir/$repo.flake.lock" "{{ROOT}}/$repo/flake.lock"; then
-                echo "❌ Failed to restore {{ROOT}}/$repo/flake.lock" >&2
-                rc=1
-                continue
-            fi
-            git -C "{{ROOT}}/$repo" reset -q -- flake.lock 2>/dev/null || true
-        done
-        return "$rc"
-    }
     fail_restore() {
+        need_restore=0
         if restore_all; then
             echo "❌ $1: all backed-up flake.lock files restored."
         else
@@ -359,6 +369,7 @@ update-cached:
         fi
         exit 1
     }
+    need_restore=1
     echo "🔄 Updating lockfile (nix flake update)..."
     (cd "{{ROOT}}/nix-config" && nix flake update) || fail_restore "Update failed"
     python3 ./tools/sync_locks.py || fail_restore "Lock sync failed"
@@ -369,8 +380,10 @@ update-cached:
     fi
     if grep -q "will be built:" <<<"$output"; then
         echo "❌ Updates require local builds! Reverting all flake.lock files..."
+        need_restore=0
         restore_all
     else
+        need_restore=0
         echo "✅ Updates are fully cached! Lockfile updated successfully."
     fi
 
