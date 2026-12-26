@@ -15,7 +15,7 @@ We take security seriously. If you discover a vulnerability, please report it pr
 
 ### Private Reporting (Preferred)
 
-Please use GitHub's **[Private Vulnerability Reporting](https://github.com/kleinbem/github-config/security/advisories/new)** feature.
+Please use GitHub's **[Private Vulnerability Reporting](https://github.com/kleinbem/nix/security/advisories/new)** feature.
 This allows us to discuss the issue securely without exposing it to the public.
 
 1. Go to the "Security" tab of the repository.
