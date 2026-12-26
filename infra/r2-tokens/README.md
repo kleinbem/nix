@@ -30,6 +30,8 @@ just apply    # plan + confirm + sync configs into kleinbem-secrets
 ```
 Then push kleinbem-secrets; nix-config picks it up with its next lock bump.
 
-Revoke a host: remove its backup items (or the host) in nix-config, `just apply`.
+Revoke a host: remove its backup items (or the host) in nix-config, then run
+`ALLOW_DESTROY=1 just apply` (the apply guard blocks deletions unless
+`ALLOW_DESTROY=1` is set; still review the plan and confirm before applying).
 Fails closed: without the minter token nothing runs — it never plans to
 destroy the existing tokens.

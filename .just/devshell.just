@@ -5,6 +5,11 @@ import 'common.just'
 # Most shells live in nix-devshells; `ultimate` is a meta-flake composite.
 
 [group("Shells")]
+workspace:
+    @echo "🧰 Entering Workspace DevShell..."
+    @nix develop {{ROOT}}/nix-devshells#workspace
+
+[group("Shells")]
 pentest:
     @echo "🔓 Entering Pentesting Shell..."
     @nix develop {{ROOT}}/nix-devshells#pentest

@@ -9,9 +9,10 @@ set working-directory := ".."
 [group("Development")]
 launch-dashboard:
     @echo "📊 Launching Local Dashboard..."
-    @HOMEPAGE_CONFIG_DIR=$(pwd)/.dev-dashboard XDG_CACHE_HOME=$(pwd)/.dev-dashboard/cache PORT=8083 nix run nixpkgs#homepage-dashboard
+    @HOSTNAME=127.0.0.1 HOMEPAGE_CONFIG_DIR=$(pwd)/.dev-dashboard XDG_CACHE_HOME=$(pwd)/.dev-dashboard/cache PORT=8083 nix run nixpkgs#homepage-dashboard
 
 [group("Cloudflare")]
-[doc("Deploy Cloudflare Tunnel and wildcard CNAME records via OpenTofu")]
+[doc("Plan and apply the full infra/ OpenTofu root (Cloudflare, Authentik, GitHub, Healthchecks)")]
+[confirm("🚀 Plan and apply the full infra/ OpenTofu root (Cloudflare, Authentik, GitHub, Healthchecks)?")]
 deploy-cloudflare:
     @./tools/tf-apply.sh

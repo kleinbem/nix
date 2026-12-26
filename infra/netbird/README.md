@@ -13,8 +13,9 @@ mirroring the `github-config` root. Kept out of the local-state bootstrap
   later nameservers / routes / posture checks.
 
 ## Prerequisites
-1. **NetBird API token** (Personal Access Token, not a setup key) → store in
-   `kleinbem-secrets/infra/terraform.yaml` as `netbird_api_token` (`sops updatekeys`).
+1. **NetBird API token** (Personal Access Token, not a setup key) → run
+   `sops edit kleinbem-secrets/infra/terraform.yaml` and add or update
+   `netbird_api_token`.
 2. R2 backend env: `CLOUDFLARE_ACCOUNT_ID`, `AWS_ACCESS_KEY_ID`,
    `AWS_SECRET_ACCESS_KEY` (an R2 access key) — same as `github-config`.
 3. Tools: `tofu`, `sops`, `yq` (e.g. `nix shell nixpkgs#opentofu nixpkgs#sops nixpkgs#yq-go`).
