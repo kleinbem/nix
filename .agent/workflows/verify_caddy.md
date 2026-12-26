@@ -15,9 +15,10 @@ Commands run from `nix/` on the workstation.
    `just in nix-config containers::status caddy core-pi`
 
 3. Check the dashboard route and its certificate (IP and domain from `network.nodes.caddy`
-   and `network.nodes.dashboard` in `inventory.nix`; core-pi keeps Caddy's root CA in
-   `~/.pki/caddy-root.crt`). Non-zero exit means it failed:
-   `ssh core-pi 'curl -sf -o /dev/null --cacert ~/.pki/caddy-root.crt --resolve home.kleinbem.dev:443:10.85.48.107 https://home.kleinbem.dev'`
+   and `network.nodes.dashboard` in `inventory.nix`; `dashboard` uses `publicCert = true` and
+   `auth = false` on Caddy, while `tls internal` vhosts need `--cacert ~/.pki/caddy-root.crt`).
+   Stop at Caddy's direct response without `-L` (`200` for the dashboard, or `302`/`303` with `Location: https://auth.kleinbem.dev...` for a forward-auth vhost):
+   `ssh core-pi 'code=$(curl -sS -o /dev/null -w "%{http_code}" --resolve home.kleinbem.dev:443:10.85.48.107 https://home.kleinbem.dev) && echo "HTTP $code" && [ "$code" = 200 ]'`
 
 4. On failure, read Caddy's own journal (forwarded to the host), and the container unit's for
    errors before Caddy started:

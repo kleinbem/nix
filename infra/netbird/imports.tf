@@ -1,7 +1,9 @@
 # Adopts the hand-made groups and SSH policy instead of creating duplicates.
 #   1. `just ids` prints the live ids as tfvars; save them to imports.auto.tfvars.
-#   2. `just plan` must show "N to import, 0 to add". Anything "to add" means a
-#      wrong or empty id would duplicate an object: fix the tfvars first.
+#   2. `just plan` must show all adopted resources (`personal_devices`,
+#      `smart_home`, `ssh_personal_to_smart_home`) as "to import" and none of
+#      those as "to add" (`netbird_group.cache`, `netbird_group.ci_runners`, and
+#      `netbird_group.unclassified_hosts` are expected additions on first apply).
 # An empty id skips that import and creates the object fresh.
 
 variable "personal_devices_group_id" {

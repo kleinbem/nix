@@ -8,14 +8,32 @@ set -euo pipefail
 _here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SECRETS_ROOT="$(cd "${_here}/../../../kleinbem-secrets" && pwd)"
 
-CONFIGS=$(cd "$_here" && tofu output -json backup_r2_rclone_configs)
+ALL_OUTPUTS=$(cd "$_here" && tofu output -json)
+CONFIGS=$(printf '%s' "$ALL_OUTPUTS" | jq -c '.backup_r2_rclone_configs.value // empty')
 # No hosts left still syncs the shared credentials below.
 if [ -z "$CONFIGS" ] || [ "$CONFIGS" = "null" ]; then
   echo "⚠️  no backup_r2_rclone_configs output — skipped the per-host configs" >&2
   CONFIGS="{}"
 fi
 
-for host in $(echo "$CONFIGS" | jq -r 'keys[]'); do
+work=""
+enc=""
+cleanup_work() {
+  if [ -n "$work" ]; then
+    if [ -f "$work/plain.yaml" ]; then
+      shred -u "$work/plain.yaml" 2>/dev/null || rm -f "$work/plain.yaml"
+    fi
+    rm -rf "$work"
+  fi
+  if [ -n "$enc" ]; then
+    rm -f "$enc"
+  fi
+}
+trap cleanup_work EXIT
+
+mapfile -t hosts < <(echo "$CONFIGS" | jq -r 'keys[]')
+wait "$!"
+for host in "${hosts[@]}"; do
   HOST_YAML="$SECRETS_ROOT/nix/per-host/${host}.yaml"
   if [ ! -f "$HOST_YAML" ]; then
     work="$(mktemp -d /dev/shm/r2-tokens-XXXXXX)"
@@ -30,12 +48,16 @@ for host in $(echo "$CONFIGS" | jq -r 'keys[]'); do
       -e "$work/plain.yaml" >"$enc"; then
       shred -u "$work/plain.yaml"
       rmdir "$work"
+      work=""
       rm -f "$enc"
+      enc=""
       exit 1
     fi
     shred -u "$work/plain.yaml"
     rmdir "$work"
+    work=""
     mv "$enc" "$HOST_YAML"
+    enc=""
     echo "🟢 created nix/per-host/${host}.yaml with backup_r2_rclone_config"
   else
     echo "$CONFIGS" | jq -c --arg h "$host" '.[$h]' |
@@ -46,7 +68,7 @@ done
 
 # Caddy's DNS-01 token (acme-dns.tf) → core-pi, read by nix-config
 # hosts/core-pi/secrets.nix into the caddy container's env file.
-ACME_TOKEN=$(cd "$_here" && tofu output -raw caddy_acme_dns_token 2>/dev/null || true)
+ACME_TOKEN=$(printf '%s' "$ALL_OUTPUTS" | jq -r '.caddy_acme_dns_token.value // empty')
 if [ -n "$ACME_TOKEN" ]; then
   printf '%s' "$ACME_TOKEN" | jq -Rs . |
     sops set --idempotent --value-stdin "$SECRETS_ROOT/nix/per-host/core-pi.yaml" '["caddy_acme_cloudflare_token"]'
@@ -58,7 +80,7 @@ unset ACME_TOKEN
 
 # CI credentials for the public cache (public-cache.tf) → infra/terraform.yaml,
 # read by tools/tf-apply.sh for the main root.
-CACHE_CI=$(cd "$_here" && tofu output -json public_cache_ci 2>/dev/null || true)
+CACHE_CI=$(printf '%s' "$ALL_OUTPUTS" | jq -c '.public_cache_ci.value // empty')
 if [ -n "$CACHE_CI" ] && [ "$CACHE_CI" != "null" ]; then
   for key in access_key_id secret_access_key; do
     echo "$CACHE_CI" | jq -c --arg k "$key" '.[$k]' |
@@ -72,7 +94,7 @@ unset CACHE_CI
 
 # github-config's read-only plan credentials (github-config-plan.tf) →
 # infra/terraform.yaml, read by tools/tf-apply.sh for the main root.
-PLAN_R2=$(cd "$_here" && tofu output -json github_config_plan_r2 2>/dev/null || true)
+PLAN_R2=$(printf '%s' "$ALL_OUTPUTS" | jq -c '.github_config_plan_r2.value // empty')
 if [ -n "$PLAN_R2" ] && [ "$PLAN_R2" != "null" ]; then
   for key in access_key_id secret_access_key; do
     echo "$PLAN_R2" | jq -c --arg k "$key" '.[$k]' |
@@ -85,7 +107,7 @@ fi
 unset PLAN_R2
 
 # The r2-budget watchdog's token (r2-budget.tf) → infra/terraform.yaml.
-BUDGET_TOKEN=$(cd "$_here" && tofu output -raw r2_budget_token 2>/dev/null || true)
+BUDGET_TOKEN=$(printf '%s' "$ALL_OUTPUTS" | jq -r '.r2_budget_token.value // empty')
 if [ -n "$BUDGET_TOKEN" ]; then
   printf '%s' "$BUDGET_TOKEN" | jq -Rs . |
     sops set --idempotent --value-stdin "$SECRETS_ROOT/infra/terraform.yaml" '["r2_budget_token"]'
@@ -93,7 +115,7 @@ if [ -n "$BUDGET_TOKEN" ]; then
 else
   echo "⚠️  no r2_budget_token output — skipped the budget watchdog's token" >&2
 fi
-unset BUDGET_TOKEN
+unset BUDGET_TOKEN ALL_OUTPUTS
 
 echo
 echo "Next: review + push kleinbem-secrets (jj st there), then bump it in nix-config."
