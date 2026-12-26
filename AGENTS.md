@@ -25,7 +25,7 @@ Every NixOS host runs comin (`my.deploy.comin`, nix-config `modules/nixos/comin.
 polls the `production` branch of kleinbem/nix-config and switches to each new signed head.
 nixos-nvme switches only overnight (`deployAt`).
 
-- `.github/workflows/promote-production.yaml` advances `production` after a green build-all
+- `nix-config/.github/workflows/promote-production.yaml` advances `production` after a green build-all
   and the cache gate. A manual run can promote any SHA that passes the cache gate.
 - comin refuses a head that isn't a descendant of what it last deployed, so promoting an older
   SHA doesn't roll hosts back: roll back with a signed revert commit on top.
@@ -37,6 +37,7 @@ nixos-nvme switches only overnight (`deployAt`).
 
 ## Before configuration work
 
-Read nix-config's generated ground truth first: `docs/INFRASTRUCTURE.yaml`, `docs/OPTIONS.md`,
-`docs/SYSTEM_REFERENCE.md`. Regenerate it with `just dev::sync-agent` in nix-config. Local
-rules and ADRs: `.agent/rules.md`, `.agent/rules/`, `.agent/decisions/`.
+Read nix-config's generated ground truth first: `nix-config/docs/INFRASTRUCTURE.yaml`,
+`nix-config/docs/OPTIONS.md`, `nix-config/docs/SYSTEM_REFERENCE.md`. Regenerate it with
+`just dev::sync-agent` in nix-config. Local rules and ADRs: `.agent/rules.md`, `.agent/rules/`,
+`.agent/decisions/`.
