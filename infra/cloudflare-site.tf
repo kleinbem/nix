@@ -27,7 +27,7 @@ resource "cloudflare_pages_project" "kleinbem_site" {
 resource "cloudflare_ruleset" "apex_to_www" {
   zone_id     = data.cloudflare_zone.main.id
   name        = "Apex to www redirect"
-  description = "kleinbem.dev -> www.kleinbem.dev (the site lives on www)"
+  description = "kleinbem.dev -> www.kleinbem.dev and http -> https for www"
   kind        = "zone"
   phase       = "http_request_dynamic_redirect"
 
@@ -36,6 +36,21 @@ resource "cloudflare_ruleset" "apex_to_www" {
       ref         = "apex_to_www"
       description = "Redirect bare kleinbem.dev to www.kleinbem.dev, preserving path + query"
       expression  = "(http.host eq \"${local.primary_domain}\")"
+      action      = "redirect"
+      action_parameters = {
+        from_value = {
+          status_code           = 301
+          preserve_query_string = true
+          target_url = {
+            expression = "concat(\"https://www.${local.primary_domain}\", http.request.uri.path)"
+          }
+        }
+      }
+    },
+    {
+      ref         = "www_http_to_https"
+      description = "Redirect cleartext http://www.kleinbem.dev to https://www.kleinbem.dev, preserving path + query"
+      expression  = "(http.host eq \"www.${local.primary_domain}\" and not ssl)"
       action      = "redirect"
       action_parameters = {
         from_value = {
