@@ -1,9 +1,14 @@
 """Protobuf wire codec for Antigravity trajectory summaries and metadata."""
 
+from __future__ import annotations
+
 import base64
+from typing import Any
+
+OtherField = tuple[int, int, int | bytes]
 
 
-def decode_varint(data, pos):
+def decode_varint(data: bytes, pos: int) -> tuple[int, int]:
     val = 0
     shift = 0
     while True:
@@ -16,7 +21,9 @@ def decode_varint(data, pos):
     return val, pos
 
 
-def encode_varint(val):
+def encode_varint(val: int) -> bytes:
+    if val < 0:
+        raise ValueError(f"varint value must be non-negative, got {val}")
     out = bytearray()
     while True:
         towrite = val & 0x7F
@@ -29,18 +36,42 @@ def encode_varint(val):
     return bytes(out)
 
 
-def encode_length_delimited(field_number, data):
+def encode_length_delimited(field_number: int, data: bytes) -> bytes:
     key = (field_number << 3) | 2
     return encode_varint(key) + encode_varint(len(data)) + data
 
 
-def encode_varint_field(field_number, val):
+def encode_varint_field(field_number: int, val: int) -> bytes:
     key = (field_number << 3) | 0
     return encode_varint(key) + encode_varint(val)
 
 
-def parse_trajectory_summaries(data):
-    entries = []
+def _read_bytes(data: bytes, pos: int, length: int) -> tuple[bytes, int]:
+    end = pos + length
+    if length < 0 or end > len(data):
+        raise IndexError(f"truncated length-delimited field: need {length} bytes at {pos}")
+    return data[pos:end], end
+
+
+def _skip_wire_value(data: bytes, pos: int, wire: int) -> int:
+    if wire == 0:
+        _, pos = decode_varint(data, pos)
+        return pos
+    if wire == 1:
+        _, pos = _read_bytes(data, pos, 8)
+        return pos
+    if wire == 2:
+        length, pos = decode_varint(data, pos)
+        _, pos = _read_bytes(data, pos, length)
+        return pos
+    if wire == 5:
+        _, pos = _read_bytes(data, pos, 4)
+        return pos
+    raise ValueError(f"unsupported protobuf wire type: {wire}")
+
+
+def parse_trajectory_summaries(data: bytes) -> list[dict[str, Any]]:
+    entries: list[dict[str, Any]] = []
     pos = 0
     while pos < len(data):
         try:
@@ -50,13 +81,12 @@ def parse_trajectory_summaries(data):
 
             if field == 1 and wire == 2:
                 length, pos = decode_varint(data, pos)
-                entry_bytes = data[pos : pos + length]
-                pos += length
+                entry_bytes, pos = _read_bytes(data, pos, length)
 
-                uuid_val = None
-                meta_b64 = None
-                field2_val = None
-                other_fields = []
+                uuid_val: str | None = None
+                meta_b64: str | None = None
+                field2_val: int | None = None
+                other_fields: list[OtherField] = []
 
                 sub_pos = 0
                 while sub_pos < len(entry_bytes):
@@ -66,14 +96,11 @@ def parse_trajectory_summaries(data):
 
                     if sub_field == 1 and sub_wire == 2:
                         length, sub_pos = decode_varint(entry_bytes, sub_pos)
-                        uuid_val = entry_bytes[sub_pos : sub_pos + length].decode(
-                            "utf-8"
-                        )
-                        sub_pos += length
+                        raw_uuid, sub_pos = _read_bytes(entry_bytes, sub_pos, length)
+                        uuid_val = raw_uuid.decode("utf-8")
                     elif sub_field == 2 and sub_wire == 2:
                         length, sub_pos = decode_varint(entry_bytes, sub_pos)
-                        meta_bytes = entry_bytes[sub_pos : sub_pos + length]
-                        sub_pos += length
+                        meta_bytes, sub_pos = _read_bytes(entry_bytes, sub_pos, length)
 
                         m_pos = 0
                         while m_pos < len(meta_bytes):
@@ -83,27 +110,21 @@ def parse_trajectory_summaries(data):
 
                             if m_field == 1 and m_wire == 2:
                                 l_str, m_pos = decode_varint(meta_bytes, m_pos)
-                                meta_b64 = meta_bytes[m_pos : m_pos + l_str].decode(
-                                    "utf-8"
-                                )
-                                m_pos += l_str
+                                raw_meta, m_pos = _read_bytes(meta_bytes, m_pos, l_str)
+                                meta_b64 = raw_meta.decode("utf-8")
                             elif m_field == 2 and m_wire == 0:
                                 field2_val, m_pos = decode_varint(meta_bytes, m_pos)
                             else:
-                                if m_wire == 0:
-                                    _, m_pos = decode_varint(meta_bytes, m_pos)
-                                elif m_wire == 2:
-                                    l_s, m_pos = decode_varint(meta_bytes, m_pos)
-                                    m_pos += l_s
+                                m_pos = _skip_wire_value(meta_bytes, m_pos, m_wire)
+                    elif sub_wire == 0:
+                        v, sub_pos = decode_varint(entry_bytes, sub_pos)
+                        other_fields.append((sub_field, sub_wire, v))
+                    elif sub_wire == 2:
+                        length, sub_pos = decode_varint(entry_bytes, sub_pos)
+                        raw_other, sub_pos = _read_bytes(entry_bytes, sub_pos, length)
+                        other_fields.append((sub_field, sub_wire, raw_other))
                     else:
-                        if sub_wire == 0:
-                            v, sub_pos = decode_varint(entry_bytes, sub_pos)
-                            other_fields.append((sub_field, sub_wire, v))
-                        elif sub_wire == 2:
-                            length, sub_pos = decode_varint(entry_bytes, sub_pos)
-                            v = entry_bytes[sub_pos : sub_pos + length]
-                            sub_pos += length
-                            other_fields.append((sub_field, sub_wire, v))
+                        sub_pos = _skip_wire_value(entry_bytes, sub_pos, sub_wire)
 
                 if uuid_val:
                     entries.append(
@@ -115,17 +136,13 @@ def parse_trajectory_summaries(data):
                         }
                     )
             else:
-                if wire == 0:
-                    _, pos = decode_varint(data, pos)
-                elif wire == 2:
-                    length, pos = decode_varint(data, pos)
-                    pos += length
+                pos = _skip_wire_value(data, pos, wire)
         except (IndexError, ValueError, UnicodeDecodeError):
             break
     return entries
 
 
-def serialize_trajectory_summaries(entries):
+def serialize_trajectory_summaries(entries: list[dict[str, Any]]) -> bytes:
     out = bytearray()
     for entry in entries:
         wrapper_bytes = bytearray()
@@ -149,11 +166,11 @@ def serialize_trajectory_summaries(entries):
     return bytes(out)
 
 
-def encode_timestamp(seconds, nanos=0):
+def encode_timestamp(seconds: int, nanos: int = 0) -> bytes:
     return encode_varint_field(1, seconds) + encode_varint_field(2, nanos)
 
 
-def build_workspace_msg():
+def build_workspace_msg() -> bytes:
     w_sub = encode_length_delimited(1, b"kleinbem/nix") + encode_length_delimited(
         2, b"https://github.com/kleinbem/nix.git"
     )
@@ -169,7 +186,9 @@ def build_workspace_msg():
     )
 
 
-def build_trajectory_metadata_b64(uuid, title, steps_count, start_sec, mod_sec):
+def build_trajectory_metadata_b64(
+    uuid: str, title: str, steps_count: int, start_sec: int, mod_sec: int
+) -> str:
     workspace_msg = build_workspace_msg()
     metadata_bytes = (
         encode_length_delimited(1, title.encode("utf-8"))
@@ -182,5 +201,3 @@ def build_trajectory_metadata_b64(uuid, title, steps_count, start_sec, mod_sec):
         + encode_length_delimited(10, encode_timestamp(mod_sec))
     )
     return base64.b64encode(metadata_bytes).decode("utf-8")
-
-
