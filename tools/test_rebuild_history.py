@@ -9,14 +9,14 @@ TOOLS_DIR = Path(__file__).resolve().parent
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
-from history_protobuf import (
+from history_protobuf import (  # noqa: E402
     build_trajectory_metadata_b64,
     decode_varint,
     encode_varint,
     parse_trajectory_summaries,
     serialize_trajectory_summaries,
 )
-from rebuild_history import classify_sidebar_status, sanitize_filename
+from rebuild_history import classify_sidebar_status, sanitize_filename  # noqa: E402
 
 
 class HistoryProtobufTests(unittest.TestCase):

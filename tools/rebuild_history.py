@@ -10,20 +10,15 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 
-BRAIN_DIR = os.path.expanduser("~/.gemini/antigravity/brain")
-CONVERSATIONS_DIR = os.path.expanduser("~/.gemini/antigravity/conversations")
-IMPLICIT_DIR = os.path.expanduser("~/.gemini/antigravity/implicit")
 from history_protobuf import (
     build_trajectory_metadata_b64,
-    build_workspace_msg,
-    decode_varint,
-    encode_length_delimited,
-    encode_timestamp,
-    encode_varint,
-    encode_varint_field,
     parse_trajectory_summaries,
     serialize_trajectory_summaries,
 )
+
+BRAIN_DIR = os.path.expanduser("~/.gemini/antigravity/brain")
+CONVERSATIONS_DIR = os.path.expanduser("~/.gemini/antigravity/conversations")
+IMPLICIT_DIR = os.path.expanduser("~/.gemini/antigravity/implicit")
 KNOWLEDGE_DIR = ".agent/knowledge"
 OUTPUT_FILE = "conversation_history.md"
 # Sidebar duplicates are moved here instead of deleted. The IDE lists
