@@ -57,6 +57,8 @@ locals {
     "nix-detour"         = ["APP_ID", "APP_PRIVATE_KEY"]
     "revue"              = ["APP_ID", "APP_PRIVATE_KEY"]
     "coderabbit-steward" = ["APP_ID", "APP_PRIVATE_KEY"]
+    "attic-ui"           = ["APP_ID", "APP_PRIVATE_KEY"]
+    "foyer"              = ["APP_ID", "APP_PRIVATE_KEY"]
     # maintain.yaml, and ci.yaml's lock-bump dispatch to nix-config.
     "nix-surveyor" = ["APP_ID", "APP_PRIVATE_KEY"]
   }
