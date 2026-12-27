@@ -41,3 +41,10 @@ Read nix-config's generated ground truth first: `nix-config/docs/INFRASTRUCTURE.
 `nix-config/docs/OPTIONS.md`, `nix-config/docs/SYSTEM_REFERENCE.md`. Regenerate it with
 `just dev::sync-agent` in nix-config. Local rules and ADRs: `.agent/rules.md`, `.agent/rules/`,
 `.agent/decisions/`.
+
+## Protected paths (human review required)
+
+Unattended runs must open `--draft` PRs without auto-merge for changes touching:
+- `infra/` (live OpenTofu for Cloudflare, GitHub secrets, NetBird, Garage, and Google)
+- `tools/gen-iac-data.sh`
+- `.github/workflows/`
