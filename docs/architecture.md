@@ -16,7 +16,7 @@ flowchart LR
 | Path | Role | Key Entry Points |
 |---|---|---|
 | `justfile` | Interactive workspace hub and cross-repo NixOS build/deploy recipes. | `justfile` |
-| `tools/` | Bootstrap (`tools/bootstrap.sh`), IaC data generation (`tools/gen-iac-data.sh`), and fleet helper scripts. | `tools/bootstrap.sh`, `tools/gen-iac-data.sh` |
+| `tools/` | Bootstrap (`tools/bootstrap.sh`), IaC data generation (`tools/gen-iac-data.sh`), history protobuf/rebuild tools (`tools/rebuild_history.py`, `tools/history_protobuf.py`, `tools/test_rebuild_history.py`), and fleet helper scripts. | `tools/bootstrap.sh`, `tools/gen-iac-data.sh`, `tools/ci-check.sh` |
 | `infra/` | Fleet-coupled OpenTofu modules consuming generated inventory and persona JSON from `nix-config`. | `infra/` |
 | `docs/` | Operational documentation and runbooks. | `docs/` |
 

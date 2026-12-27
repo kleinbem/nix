@@ -50,4 +50,7 @@ done
 echo "== shellcheck"
 shellcheck -S warning tools/*.sh infra/*/*.sh
 
+echo "== python unit tests"
+python3 -m unittest discover -s tools -p 'test_*.py' -v
+
 echo "All checks passed."
