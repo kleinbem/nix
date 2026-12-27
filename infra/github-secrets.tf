@@ -93,7 +93,7 @@ locals {
     "CLOUDFLARE_PAGES_DEPLOY_TOKEN" = var.cloudflare_pages_deploy_token
     "R2_ACCESS_KEY_ID"              = var.r2_state_access_key_id
     "R2_SECRET_ACCESS_KEY"          = var.r2_state_secret_access_key
-    # kleinbem-site's Pages secrets (see ci_secrets comment above).
+    # kleinbem-site's Worker secrets (see ci_secrets comment above).
     "AUTHENTIK_CLIENT_SECRET" = authentik_provider_oauth2.kleinbem_site.client_secret
     "AUTH_SESSION_SECRET"     = var.kleinbem_site_session_secret
     "TURNSTILE_SECRET_KEY"    = cloudflare_turnstile_widget.kleinbem_site.secret
