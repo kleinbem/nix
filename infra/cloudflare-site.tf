@@ -10,19 +10,6 @@ resource "cloudflare_workers_custom_domain" "kleinbem_site_www" {
   service    = "kleinbem-site"
 }
 
-# The retired Pages project; removed once the Worker has served www for a while.
-# tracking: kleinbem/kleinbem-site#89
-resource "cloudflare_pages_project" "kleinbem_site" {
-  account_id        = var.cloudflare_account_id
-  name              = "kleinbem-site"
-  production_branch = "main"
-
-  # Holds the secrets CI puts with wrangler; v5 would overwrite them.
-  lifecycle {
-    ignore_changes = [deployment_configs]
-  }
-}
-
 # The apex keeps its tunnel CNAME (main.tf); this redirect runs first.
 resource "cloudflare_ruleset" "apex_to_www" {
   zone_id     = data.cloudflare_zone.main.id
