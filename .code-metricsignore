@@ -1,0 +1,3 @@
+# Generated IaC JSON snapshots excluded from code-metrics hotspots
+infra/inventory.json
+infra/personas.json
