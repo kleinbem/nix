@@ -23,8 +23,7 @@ locals {
     # it, so the Orin only serves the model. Private, schedule/dispatch only.
     "mesh-llm-gpu" = ["ATTIC_PUSH_TOKEN", "NETBIRD_SETUP_KEY_EPHEMERAL"]
     # The App creds are for maintain.yaml's nightly flake.lock PR.
-    "kleinbem"            = ["APP_ID", "APP_PRIVATE_KEY"]
-    "mesh-distill-plugin" = ["APP_ID", "APP_PRIVATE_KEY"]
+    "kleinbem" = ["APP_ID", "APP_PRIVATE_KEY"]
     # sync-org.yaml copies the central config to kleinbem-dev/coderabbit
     # through the App's org installation.
     "coderabbit" = ["APP_ID", "APP_PRIVATE_KEY"]
@@ -166,15 +165,6 @@ moved {
   to   = github_actions_secret.ci["nix-detour-fleet/NETBIRD_SETUP_KEY_EPHEMERAL"]
 }
 
-moved {
-  from = github_actions_secret.org_ci["mesh-distill-plugin/APP_ID"]
-  to   = github_actions_secret.ci["mesh-distill-plugin/APP_ID"]
-}
-moved {
-  from = github_actions_secret.org_ci["mesh-distill-plugin/APP_PRIVATE_KEY"]
-  to   = github_actions_secret.ci["mesh-distill-plugin/APP_PRIVATE_KEY"]
-}
-
 # Dependabot-triggered runs only see Dependabot secrets. They need an App token
 # because a GITHUB_TOKEN merge triggers no push workflows on main (kleinbem-site
 # deploys from that push). Direct var refs, not secret_values, keep a targeted
@@ -188,7 +178,7 @@ locals {
     # nix-config: its required `check` (ci.yml), sync-docs and build-all mint
     # an app token on pull_request, so Dependabot PRs fail without these.
     # kleinbem-site, nix-omarchy: kleinbem/actions dependabot-auto-merge.
-    for repo in ["kleinbem-site", "nix-packages", "nix-config", "nix-omarchy", "mesh-distill-plugin"] : {
+    for repo in ["kleinbem-site", "nix-packages", "nix-config", "nix-omarchy"] : {
       for n in keys(local.dependabot_app_secrets) : "${repo}/${n}" => { repo = repo, secret = n }
     }
   ]...)
@@ -215,15 +205,6 @@ resource "github_dependabot_secret" "org_app" {
   repository  = each.value.repo
   secret_name = each.value.secret
   value       = local.dependabot_app_secrets[each.value.secret]
-}
-
-moved {
-  from = github_dependabot_secret.org_app["mesh-distill-plugin/APP_ID"]
-  to   = github_dependabot_secret.app["mesh-distill-plugin/APP_ID"]
-}
-moved {
-  from = github_dependabot_secret.org_app["mesh-distill-plugin/APP_PRIVATE_KEY"]
-  to   = github_dependabot_secret.app["mesh-distill-plugin/APP_PRIVATE_KEY"]
 }
 
 # nixpkgs-review-gha pushes nixpkgs PR builds to the public kleinbem-nixpkgs-review
