@@ -167,13 +167,19 @@ fi
 
 # Generate Brand Studio's agent token if missing: kleinbem-site's CI and the
 # brand-sync agent send it as a Bearer token to /api/studio.
+# Only an apply writes it: a plan must leave the secrets file alone.
 STUDIO_AGENT_TOKEN=$(echo "$DECRYPTED_YAML" | yq '.kleinbem_site_studio_agent_token')
-if [ "$STUDIO_AGENT_TOKEN" = "null" ] || [ -z "$STUDIO_AGENT_TOKEN" ]; then
-  echo -e "${YELLOW}Generating new Brand Studio agent token...${RESET}"
-  STUDIO_AGENT_TOKEN=$(openssl rand -hex 32)
-  sops --set "[\"kleinbem_site_studio_agent_token\"] \"$STUDIO_AGENT_TOKEN\"" "$TERRAFORM_FILE"
-  echo -e "🟢 Generated and saved kleinbem_site_studio_agent_token to infra/terraform.yaml"
-  DECRYPTED_YAML=$(sops -d "$TERRAFORM_FILE")
+[ "$STUDIO_AGENT_TOKEN" = "null" ] && STUDIO_AGENT_TOKEN=""
+if [ -z "$STUDIO_AGENT_TOKEN" ]; then
+  if [ "$MODE" != "apply" ]; then
+    echo -e "${YELLOW}⚠️  kleinbem_site_studio_agent_token missing in infra/terraform.yaml — apply will mint it.${RESET}"
+  else
+    echo -e "${YELLOW}Generating new Brand Studio agent token...${RESET}"
+    STUDIO_AGENT_TOKEN=$(openssl rand -hex 32)
+    sops --set "[\"kleinbem_site_studio_agent_token\"] \"$STUDIO_AGENT_TOKEN\"" "$TERRAFORM_FILE"
+    echo -e "🟢 Generated and saved kleinbem_site_studio_agent_token to infra/terraform.yaml"
+    DECRYPTED_YAML=$(sops -d "$TERRAFORM_FILE")
+  fi
 fi
 
 # Generate Revue's webhook HMAC secret and API key in nixos-nvme.yaml if
