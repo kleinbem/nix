@@ -165,6 +165,17 @@ if [ "$SESSION_SECRET" = "null" ] || [ -z "$SESSION_SECRET" ]; then
   DECRYPTED_YAML=$(sops -d "$TERRAFORM_FILE")
 fi
 
+# Generate Brand Studio's agent token if missing: kleinbem-site's CI and the
+# brand-sync agent send it as a Bearer token to /api/studio.
+STUDIO_AGENT_TOKEN=$(echo "$DECRYPTED_YAML" | yq '.kleinbem_site_studio_agent_token')
+if [ "$STUDIO_AGENT_TOKEN" = "null" ] || [ -z "$STUDIO_AGENT_TOKEN" ]; then
+  echo -e "${YELLOW}Generating new Brand Studio agent token...${RESET}"
+  STUDIO_AGENT_TOKEN=$(openssl rand -hex 32)
+  sops --set "[\"kleinbem_site_studio_agent_token\"] \"$STUDIO_AGENT_TOKEN\"" "$TERRAFORM_FILE"
+  echo -e "🟢 Generated and saved kleinbem_site_studio_agent_token to infra/terraform.yaml"
+  DECRYPTED_YAML=$(sops -d "$TERRAFORM_FILE")
+fi
+
 # Generate Revue's webhook HMAC secret and API key in nixos-nvme.yaml if
 # missing; re-encrypts from RAM with public keys so no extra YubiKey touch is needed.
 REVUE_WEBHOOK_SECRET=$(echo "$NVME_YAML" | yq '.revue_webhook_secret')
@@ -361,6 +372,7 @@ export TF_VAR_cachix_auth_token="$CACHIX_TOKEN"
 export TF_VAR_kleinbem_site_hf_cards_token="$SITE_HF_CARDS_TOKEN"
 export TF_VAR_kleinbem_site_gh_profile_token="$SITE_GH_PROFILE_TOKEN"
 export TF_VAR_kleinbem_site_devto_api_key="$SITE_DEVTO_API_KEY"
+export TF_VAR_kleinbem_site_studio_agent_token="$STUDIO_AGENT_TOKEN"
 export TF_VAR_public_cache_access_key_id="$PUBLIC_CACHE_KEY_ID"
 export TF_VAR_public_cache_secret_access_key="$PUBLIC_CACHE_SECRET"
 export TF_VAR_public_cache_signing_key="$PUBLIC_CACHE_SIGNING_KEY"
