@@ -432,18 +432,21 @@ resource "github_actions_environment_secret" "github_config_report" {
   value       = local.github_config_apply_secrets[each.key]
 }
 
-# Optional tokens for kleinbem-site's sync-profiles.yaml workflow. Direct var
+# Optional tokens for kleinbem-site's sync-profiles.yaml workflow, plus the
+# Brand Studio agent token that workflow posts its report with. Direct var
 # refs keep targeted applies clear of Authentik; empty keys are skipped.
 locals {
   kleinbem_site_sync_secrets = {
-    "HF_CARDS_TOKEN"   = var.kleinbem_site_hf_cards_token
-    "GH_PROFILE_TOKEN" = var.kleinbem_site_gh_profile_token
-    "DEVTO_API_KEY"    = var.kleinbem_site_devto_api_key
+    "HF_CARDS_TOKEN"     = var.kleinbem_site_hf_cards_token
+    "GH_PROFILE_TOKEN"   = var.kleinbem_site_gh_profile_token
+    "DEVTO_API_KEY"      = var.kleinbem_site_devto_api_key
+    "STUDIO_AGENT_TOKEN" = var.kleinbem_site_studio_agent_token
   }
   kleinbem_site_sync_enabled = toset(compact([
     nonsensitive(var.kleinbem_site_hf_cards_token != "") ? "HF_CARDS_TOKEN" : "",
     nonsensitive(var.kleinbem_site_gh_profile_token != "") ? "GH_PROFILE_TOKEN" : "",
     nonsensitive(var.kleinbem_site_devto_api_key != "") ? "DEVTO_API_KEY" : "",
+    nonsensitive(var.kleinbem_site_studio_agent_token != "") ? "STUDIO_AGENT_TOKEN" : "",
   ]))
 }
 
